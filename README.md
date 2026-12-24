@@ -1,136 +1,99 @@
-# 🎹 Melodia — Music Creation & Sharing App
+# Melodia
 
-A cross-platform Flutter application for composing, recording, and sharing piano melodies.
+A piano studio for your phone: compose, practise and keep your melodies. Built with Flutter for Android and iOS. Everything runs on the device; there is no server and no account.
 
-## Resume-Ready Project Narrative
+## What it does
 
-**Project:** Melodia — Music Creation Tool  
-**Stack:** Flutter (Dart) · Provider · audioplayers · SharedPreferences · share_plus  
-**Platforms:** Android & iOS  
-**Timeline:** Jan 2021 – May 2021 *(or your preferred framing)*
+| Area | Screens |
+| --- | --- |
+| Create | **Composer studio** (multi-touch scrolling piano, record with count-in, play, undo and redo), **Piano-roll editor** (tap to add, drag to move or resize, pinch to zoom, box select, copy and paste, transpose, quantize), **Instruments and sound** (piano, electric piano, synth pad, volume, reverb) |
+| Library | **Library** (drafts, published, collections; filter, sort, swipe actions), **Composition page** (seekable player, details, duplicate), **Export and share** (MIDI, WAV, share links), **Voice memos**, **Search**, **Comments** |
+| Practice | **Practice mode** (falling notes with an accuracy score, for your pieces and nine public-domain melodies), **Ear training** (intervals and notes, with streaks), **Chords and scales**, **Metronome and tempo** (tap tempo, time signatures, accent on beat 1) |
+| You | **Onboarding**, **Explore** (sample posts, labelled as demo content), **Profile**, **Stats and streaks**, **Settings** (themes, latency calibration, defaults, practice reminders, JSON backup) |
 
----
+Publishing, likes, comments and profiles are stored on the device. The Explore feed is sample content that ships with the app.
 
-## Features Built
+## How it is built
 
-### 🎼 Composer Studio (Core UX)
-- Interactive 2-octave piano keyboard with real-time visual feedback
-- One-tap recording mode — tap keys and they're sequenced automatically
-- BPM tempo control with slider + preset quick-select
-- Undo last note / clear all — safe destructive action patterns
-- Publish to community with one tap
-
-### 📊 Melody Roll Visualizer
-- Custom `CustomPainter`-based piano roll view
-- Real-time playhead animation during playback
-- Color-coded note blocks per pitch class
-
-### 📚 Library (Home Screen)
-- Draft vs. Published tab structure
-- Composition cards with play count, note count, duration metadata
-- Delete with confirmation dialog
-- FAB for creating new compositions
-
-### 🌐 Explore (Social Feed)
-- Community feed with post cards
-- Like / comment interactions (with local state)
-- Genre filter chips + search
-- Play community compositions inline
-
-### 👤 Profile
-- Personal stats: total compositions, published count, total notes
-- Genre breakdown bar chart
-- Settings surface
-
----
-
-## Architecture
+- **State:** Riverpod. **Navigation:** go_router. **Database:** drift (SQLite).
+- **Audio:** flutter_soloud (the SoLoud C++ mixer). Samples are decoded up front, the device opens in its low-latency profile, and playback is scheduled on the audio clock.
+- **Sounds:** all three instruments are synthesized. `tool/gen_samples.py` generates one MP3 per semitone from C2 to C7 for each instrument (183 files) and checks every file for pitch, level and clipping. Sharps are spelled `Cs4.mp3`, because `#` is a URI fragment and breaks asset lookups.
+- **Fonts:** Inter and DM Serif Display, bundled under the SIL Open Font License. The release build has no INTERNET permission.
 
 ```
 lib/
-├── main.dart                  # App entry, MultiProvider setup
-├── models/
-│   └── models.dart            # NoteEvent, Composition, FeedPost + seed data
-├── providers/
-│   └── composition_provider.dart  # CompositionProvider + PlaybackProvider
-├── screens/
-│   ├── home_screen.dart       # Library (drafts/published)
-│   ├── composer_screen.dart   # Studio (piano + melody roll + controls)
-│   ├── explore_screen.dart    # Community feed
-│   └── profile_screen.dart    # User profile + stats
-├── widgets/
-│   ├── piano_keyboard.dart    # Interactive piano keyboard widget
-│   ├── melody_roll.dart       # CustomPainter melody visualizer
-│   └── composition_card.dart  # Cards for library + feed
-└── utils/
-    ├── theme.dart             # Design system (colors, typography, constants)
-    └── audio_engine.dart      # Audio playback singleton
+  main.dart, app.dart
+  core/
+    audio/      engine interface, SoLoud engine, transport
+    music/      notes, sequencer, take recorder, quantize, MIDI writer,
+                WAV renderer, synth, scales and chords
+    db/         drift tables, legacy import
+    data/       repositories
+    theme/, router/, settings/, widgets/
+  features/<name>/   one folder per screen
+tool/           sample generator, integration-test runner
+test/           unit and widget tests
+integration_test/
 ```
 
-**State management:** Provider (ChangeNotifier)  
-**Persistence:** SharedPreferences (JSON-serialized compositions)  
-**Audio:** audioplayers package — plays .mp3 note samples from assets/sounds/  
+The code in `core/music` is plain Dart with no Flutter or plugin dependencies, so timing, quantize, MIDI and WAV are tested without a device.
 
----
+### Data from the original app
 
-## Setup Instructions
+The first version of Melodia kept compositions as JSON in SharedPreferences. On first launch the new app copies them into the database (`lib/core/db/legacy_migration.dart`). The import runs once, never overwrites an existing composition, and leaves the old data in place. The application id is still `com.example.melodia`, so installing over the old app keeps its data. Change the id before publishing to a store.
 
-### Prerequisites
-- Flutter SDK ≥ 3.0.0 ([install guide](https://docs.flutter.dev/get-started/install))
-- Dart ≥ 3.0.0
-- Android Studio or Xcode for device/emulator testing
+## Run it
 
-### Getting Started
-
-```bash
-# Clone / place project folder
-cd melodia
-
-# Install dependencies
+```sh
 flutter pub get
-
-# Add piano note samples (see Note Samples section below)
-# Then run:
-flutter run
+flutter run                      # on a connected phone
 ```
 
-### Note Samples
-The audio engine loads samples from `assets/sounds/` as `NoteFullName.mp3`.  
-Example filenames: `C3.mp3`, `C#3.mp3`, `D3.mp3` ... `B5.mp3`
+Regenerate the samples (needs Python with numpy, and ffmpeg):
 
-**Free sources for piano samples:**
-- https://freepats.zenvoid.org/Piano/
-- https://samplefocus.com (search "piano C4")
-- Salamander Grand Piano (open-source, high quality)
+```sh
+python3 tool/gen_samples.py
+python3 tool/gen_samples.py --verify
+```
 
-If samples are absent, the app runs silently (no crashes) — useful for UI development.
+Regenerate the database code after changing `lib/core/db/database.dart`:
 
----
+```sh
+dart run build_runner build
+```
 
-## Resume Bullet Points (PM-focused)
+## Test it
 
-Pick 2-3 of these depending on your resume space:
+```sh
+flutter analyze
+flutter test                     # unit and widget tests
+tool/integration_test.sh         # on a connected Android phone
+```
 
-> **Shipped a cross-platform music creation app** in Flutter (Android & iOS) featuring an interactive piano keyboard, real-time melody roll visualizer, and a community sharing feed, applying user-centered design principles across 4 core screens.
+**Use the script for the integration test.** `flutter test integration_test` uninstalls the app when it finishes, which would delete your saved melodies. Integration-test builds therefore install as a separate app, `com.example.melodia.itest`, and the script refuses to run if the build has any other id.
 
-> **Designed a real-time sequencer UX** with record/playback state machine, BPM tempo control, and custom `CustomPainter` piano-roll visualization — balancing creative flexibility with a beginner-friendly interface.
+## Build a release
 
-> **Architected state management** using Provider pattern with persistent local storage (SharedPreferences), enabling seamless composition save/resume across sessions.
+Android:
 
-> **Built a social sharing flow** — compose → publish → community explore — mirroring product patterns from platforms like SoundCloud, with like/comment interactions and genre-based discovery filters.
+```sh
+flutter build apk --release      # build/app/outputs/flutter-apk/app-release.apk
+flutter build appbundle          # for Google Play
+```
 
----
+The release build is signed with the debug key so it installs out of the box. Add your own signing config in `android/app/build.gradle.kts` before publishing.
 
-## Product Design Decisions (for interviews)
+iOS (needs a Mac with Xcode and CocoaPods):
 
-**Why Flutter?**  
-Single codebase shipping to Android + iOS with near-native performance. Ideal for a solo project with limited timeline.
+```sh
+flutter build ios --release      # then archive from Xcode
+```
 
-**Why Provider over Bloc/Riverpod?**  
-Right-sized for this project scope — avoids boilerplate while keeping business logic cleanly separated from UI.
+Running on a real iPhone needs a signing team set in Xcode (Runner target, Signing and Capabilities). A free Apple ID works for your own device.
 
-**Recording UX decision:**  
-Chose tap-to-record (notes sequenced relative to beat timer) over MIDI-style continuous recording — more forgiving for casual users, still produces structured output.
+## Known limits
 
-**Social feed seeded with dummy data:**  
-Demonstrates the full product loop (create → publish → discover) without requiring a backend — a common prototyping pattern in early product validation.
+- **iOS has not been built or run.** The project is configured for it (deployment target 15, microphone text, notification delegate, share-link scheme, Podfile), but the machine it was written on had no Xcode.
+- Share links use the `melodia://` scheme, so they open only on a phone that has Melodia installed, and some messengers don't make them tappable.
+- WAV export is rendered without reverb.
+- Voice memo audio is not included in JSON backups.
