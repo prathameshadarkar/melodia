@@ -55,7 +55,10 @@ class HomeShell extends StatelessWidget {
               ),
             ),
             VerticalDivider(width: 1, color: colors.outline),
-            Expanded(child: shell),
+            // Its own semantic container. The pages inside sit on a modal
+            // barrier that hides everything painted before it in the same
+            // container from screen readers, which would include the rail.
+            Expanded(child: Semantics(container: true, explicitChildNodes: true, child: shell)),
           ],
         ),
       );

@@ -190,9 +190,15 @@ void main() {
   }
 
   testWidgets('landscape uses a side rail, portrait a bottom bar', (tester) async {
+    final semantics = tester.ensureSemantics();
     var harness = await open(tester, (c) => '/library', const Size(760, 360));
     expect(find.byType(NavigationRail), findsOneWidget);
     expect(find.byType(NavigationBar), findsNothing);
+    // Screen readers can reach every tab on the rail.
+    for (final tab in ['Library', 'Practice', 'Explore', 'Profile']) {
+      expect(find.semantics.byLabel(RegExp('^$tab\\nTab')), findsOne, reason: tab);
+    }
+    semantics.dispose();
     await disposeTree(tester, harness);
 
     harness = await open(tester, (c) => '/library', const Size(360, 760));
