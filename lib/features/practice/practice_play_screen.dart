@@ -169,7 +169,8 @@ class _PracticePlayScreenState extends ConsumerState<PracticePlayScreen>
 
   /// Fits as many keys as stay comfortably playable, then picks which ones.
   void _fitRange(double width) {
-    final keys = (width / 40).floor().clamp(7, 22);
+    // Keys stay at least 44 wide, the minimum comfortable touch target.
+    final keys = (width / 44).floor().clamp(7, 22);
     if (keys == _whiteKeys) return;
     _whiteKeys = keys;
     _range = choosePracticeRange(_notes, keys);

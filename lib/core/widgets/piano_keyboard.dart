@@ -63,6 +63,14 @@ class KeyboardLayout {
     return Rect.fromLTWH(i * whiteWidth, 0, whiteWidth, height);
   }
 
+  /// The area a screen reader treats as the key. Black keys are drawn narrow,
+  /// so theirs is widened to a comfortable touch target.
+  Rect semanticRect(int pitch) {
+    final r = keyRect(pitch);
+    if (!isBlackKey(pitch) || r.width >= 48) return r;
+    return Rect.fromCenter(center: r.center, width: 48, height: r.height);
+  }
+
   /// Horizontal centre of [pitch]'s key.
   double keyCenter(int pitch) => keyRect(pitch).center.dx;
 
@@ -474,7 +482,7 @@ class _KeyboardPainter extends CustomPainter {
     return [
       for (var pitch = layout.lowPitch; pitch <= layout.highPitch; pitch++)
         CustomPainterSemantics(
-          rect: layout.keyRect(pitch),
+          rect: layout.semanticRect(pitch),
           properties: SemanticsProperties(
             label: pitchSpoken(pitch),
             button: true,
@@ -508,7 +516,7 @@ class PianoRangeBar extends StatefulWidget {
     required this.keyWidth,
     this.lowPitch = kLowestPitch,
     this.highPitch = kHighestPitch,
-    this.height = 44,
+    this.height = 48,
   });
 
   final ScrollController scrollController;

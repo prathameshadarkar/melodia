@@ -152,10 +152,17 @@ void main() {
       // Where each key is on screen.
       final keyboard = find.byType(PianoKeyboard);
       final rect = tester.getRect(keyboard);
+      final piano = tester.widget<PianoKeyboard>(keyboard);
+      final whiteKeys = KeyboardLayout(
+        lowPitch: piano.lowPitch,
+        highPitch: piano.highPitch,
+        whiteWidth: 1,
+        height: 1,
+      ).whiteCount;
       final layout = KeyboardLayout(
-        lowPitch: tester.widget<PianoKeyboard>(keyboard).lowPitch,
-        highPitch: tester.widget<PianoKeyboard>(keyboard).highPitch,
-        whiteWidth: rect.width / 9,
+        lowPitch: piano.lowPitch,
+        highPitch: piano.highPitch,
+        whiteWidth: rect.width / whiteKeys,
         height: rect.height,
       );
       Future<void> strike(int pitch) async {

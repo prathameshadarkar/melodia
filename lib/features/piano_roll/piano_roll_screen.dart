@@ -166,7 +166,7 @@ class _PianoRollScreenState extends ConsumerState<PianoRollScreen>
     if (x > _size.width * 0.85 || x < _gutter) {
       _scrollX = beat * _pxPerBeat - (_size.width - _gutter) * 0.2;
       _clampScroll(c);
-      _view.changed();
+      setState(() {});
     }
   }
 
@@ -332,7 +332,9 @@ class _PianoRollScreenState extends ConsumerState<PianoRollScreen>
       case _Drag.marquee:
         setState(() {});
       default:
-        _view.changed();
+        // A rebuild, not just a repaint: after scrolling or zooming, screen
+        // readers need the notes' new positions.
+        setState(() {});
     }
   }
 
@@ -409,7 +411,7 @@ class _PianoRollScreenState extends ConsumerState<PianoRollScreen>
     _pxPerBeat = (_pxPerBeat * factor).clamp(14.0, 260.0);
     _scrollX = centreBeat * _pxPerBeat - (_size.width - _gutter) / 2;
     _clampScroll(c);
-    _view.changed();
+    setState(() {});
   }
 
   // ---- build ------------------------------------------------------------
@@ -503,6 +505,10 @@ class _PianoRollScreenState extends ConsumerState<PianoRollScreen>
                   return GestureDetector(
                     key: const Key('piano-roll-canvas'),
                     behavior: HitTestBehavior.opaque,
+                    // Touch gestures have no meaning to a screen reader; it
+                    // gets each note as its own item (see the painter) and
+                    // the toolbar for editing.
+                    excludeFromSemantics: true,
                     onTapUp: (d) => _onTapUp(d, c),
                     onScaleStart: (d) => _onScaleStart(d, c),
                     onScaleUpdate: (d) => _onScaleUpdate(d, c),
@@ -541,7 +547,8 @@ class _PianoRollScreenState extends ConsumerState<PianoRollScreen>
       color: context.colors.outline,
     );
     return SizedBox(
-      height: 76,
+      // Tall enough for an icon and its caption at any text size.
+      height: 58 + MediaQuery.textScalerOf(context).scale(18),
       child: SingleChildScrollView(
         scrollDirection: Axis.horizontal,
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
@@ -872,7 +879,12 @@ class _RollPainter extends CustomPainter {
       final beat = n.start % bar + 1;
       nodes.add(
         CustomPainterSemantics(
-          rect: r,
+          // Notes are thin; give screen readers a full-size target.
+          rect: Rect.fromCenter(
+            center: r.center,
+            width: math.max(48, r.width),
+            height: math.max(48, r.height),
+          ),
           properties: SemanticsProperties(
             label:
                 '${pitchSpoken(n.pitch)}, bar $barNumber, beat ${_trim(beat)}, '
