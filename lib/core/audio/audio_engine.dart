@@ -47,6 +47,16 @@ abstract class AudioEngine {
   /// Silences everything, including notes scheduled but not yet started.
   void stopAll();
 
+  /// Called when the app goes to the background. If it stays there, the
+  /// engine closes the audio device, so Melodia doesn't hold an open audio
+  /// stream (and the battery) while it isn't on screen. After that
+  /// [isReady] is false until [init] is called again.
+  void suspend();
+
+  /// Called when the app comes back. Cancels a pending [suspend]; if the
+  /// device was already closed, call [init] and [useInstrument] again.
+  void resume();
+
   /// 0..1
   double get masterVolume;
   set masterVolume(double value);
@@ -137,6 +147,12 @@ class SilentAudioEngine implements AudioEngine {
 
   @override
   void stopAll() => log.add('stopAll');
+
+  @override
+  void suspend() => log.add('suspend');
+
+  @override
+  void resume() => log.add('resume');
 
   @override
   double masterVolume = 0.8;

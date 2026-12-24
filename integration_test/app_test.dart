@@ -8,6 +8,9 @@
 // separate app (com.example.melodia.itest), runs it with --no-uninstall, and
 // removes only that test app afterwards. The test itself uses an in-memory
 // database, so it writes nothing to disk.
+import 'dart:ui' show AppLifecycleState;
+
+import 'package:drift/drift.dart' show driftRuntimeOptions;
 import 'package:drift/native.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_soloud/flutter_soloud.dart';
@@ -22,6 +25,8 @@ import 'package:melodia/main.dart' as app;
 
 void main() {
   IntegrationTestWidgetsFlutterBinding.ensureInitialized();
+  // Each test opens its own in-memory database on purpose.
+  driftRuntimeOptions.dontWarnAboutMultipleDatabases = true;
 
   testWidgets('create, record, play and save a melody', (tester) async {
     final db = AppDatabase(NativeDatabase.memory());
@@ -107,5 +112,66 @@ void main() {
     expect(find.text('Untitled melody'), findsOneWidget);
     rows = await db.select(db.compositions).get();
     expect(rows.single.noteCount, 3);
+  });
+
+  testWidgets('the audio device closes in the background and comes back', (tester) async {
+    final db = AppDatabase(NativeDatabase.memory());
+    await db.writeSetting('onboarded', 'true');
+    await tester.pumpWidget(await app.bootstrap(database: db));
+    await tester.pump(const Duration(milliseconds: 500));
+    final container = ProviderScope.containerOf(tester.element(find.byType(MelodiaApp)));
+    final engine = container.read(audioEngineProvider);
+
+    Future<void> untilLoaded() async {
+      for (var i = 0; i < 100 && (!engine.isReady || engine.loadState.value.loading); i++) {
+        await tester.pump(const Duration(milliseconds: 200));
+      }
+    }
+
+    await untilLoaded();
+    expect(engine.isReady, isTrue);
+
+    // Leave the app. After the grace period the engine lets the device go.
+    for (final state in [
+      AppLifecycleState.inactive,
+      AppLifecycleState.hidden,
+      AppLifecycleState.paused,
+    ]) {
+      tester.binding.handleAppLifecycleStateChanged(state);
+    }
+    // No frames are drawn while the app is paused, so wait on the clock
+    // rather than on a frame.
+    await tester.binding.delayed(const Duration(seconds: 14));
+    expect(engine.isReady, isFalse, reason: 'device closed while in the background');
+
+    // Come back: it reopens and reloads the instrument, and notes sound.
+    for (final state in [
+      AppLifecycleState.hidden,
+      AppLifecycleState.inactive,
+      AppLifecycleState.resumed,
+    ]) {
+      tester.binding.handleAppLifecycleStateChanged(state);
+    }
+    await tester.pump(const Duration(milliseconds: 300));
+    await untilLoaded();
+    expect(engine.isReady, isTrue);
+    expect(engine.loadState.value.error, isNull);
+    final voice = engine.noteOn(60);
+    await tester.pump(const Duration(milliseconds: 300));
+    expect(voice, greaterThan(0));
+    expect(SoLoud.instance.getActiveVoiceCount(), greaterThan(0));
+    engine.noteOff(voice);
+    await tester.pump(const Duration(milliseconds: 400));
+
+    // A short trip away (under the grace period) keeps the device open.
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.hidden);
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
+    await tester.binding.delayed(const Duration(seconds: 3));
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.hidden);
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+    await tester.pump(const Duration(seconds: 12));
+    expect(engine.isReady, isTrue, reason: 'returning cancels the pending close');
   });
 }

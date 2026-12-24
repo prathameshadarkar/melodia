@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'core/providers.dart';
 import 'core/router/app_router.dart';
 import 'core/theme/app_theme.dart';
+import 'features/voice_memos/memo_audio.dart';
 
 class MelodiaApp extends ConsumerStatefulWidget {
   const MelodiaApp({super.key});
@@ -20,16 +21,26 @@ class _MelodiaAppState extends ConsumerState<MelodiaApp> with WidgetsBindingObse
     _startAudio();
   }
 
-  /// Opens the audio device and loads the default instrument without holding
-  /// up the first frame.
+  /// Opens the audio device and loads an instrument without holding up the
+  /// first frame. Also run when the app returns from the background, where
+  /// the engine may have closed the device; then it is a no-op if the device
+  /// is still open.
   Future<void> _startAudio() async {
     final engine = ref.read(audioEngineProvider);
     final settings = ref.read(settingsProvider);
     engine.masterVolume = settings.volume;
     engine.reverb = settings.reverb;
     try {
+      final wasReady = engine.isReady;
       await engine.init();
-      await engine.useInstrument(settings.defaultInstrument);
+      if (!wasReady || !_instrumentLoaded) {
+        // The first time, the user's default; on return from the background,
+        // whichever instrument was in use.
+        await engine.useInstrument(
+          _instrumentLoaded ? engine.instrument : settings.defaultInstrument,
+        );
+        _instrumentLoaded = true;
+      }
       if (mounted) ref.read(audioProblemProvider.notifier).clear();
     } catch (e) {
       debugPrint('Melodia: audio failed to start: $e');
@@ -41,10 +52,22 @@ class _MelodiaAppState extends ConsumerState<MelodiaApp> with WidgetsBindingObse
     }
   }
 
+  bool _instrumentLoaded = false;
+
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
-    // Don't keep playing from the background.
-    if (state == AppLifecycleState.paused) ref.read(transportProvider).stop();
+    final engine = ref.read(audioEngineProvider);
+    if (state == AppLifecycleState.paused) {
+      // Don't keep playing, or hold the audio device open, from the
+      // background.
+      ref.read(transportProvider).stop();
+      ref.read(memoPlayerProvider).stop();
+      engine.suspend();
+    } else if (state == AppLifecycleState.resumed) {
+      engine.resume();
+      // Reopens the device if the engine closed it while we were away.
+      _startAudio();
+    }
   }
 
   @override

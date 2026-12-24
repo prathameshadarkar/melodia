@@ -243,6 +243,50 @@ class SoloudAudioEngine implements AudioEngine {
     _scheduled.clear();
   }
 
+  /// How long the app may sit in the background before the device is
+  /// closed. Long enough that a trip to the share sheet or a glance at
+  /// another app doesn't cost a reload.
+  static const Duration _backgroundGrace = Duration(seconds: 12);
+
+  Timer? _suspendTimer;
+
+  @override
+  void suspend() {
+    if (!_ready) return;
+    stopAll();
+    // On Android the mixer never pauses its device on its own, so an idle
+    // app would keep an audio stream open for as long as it lives. Closing
+    // the engine is the only way to release it; it reopens on return.
+    _suspendTimer?.cancel();
+    _suspendTimer = Timer(_backgroundGrace, _shutdown);
+  }
+
+  @override
+  void resume() {
+    _suspendTimer?.cancel();
+    _suspendTimer = null;
+  }
+
+  void _shutdown() {
+    _suspendTimer = null;
+    if (!_ready) return;
+    _ready = false;
+    _init = null;
+    _live.clear();
+    _scheduled.clear();
+    _banks.clear();
+    _loading.clear();
+    _clickHi = null;
+    _clickLo = null;
+    try {
+      _soloud.deinit();
+    } on SoLoudException catch (e) {
+      debugPrint('Melodia audio: closing the device failed: $e');
+    }
+    // Whatever was current needs loading again when the engine reopens.
+    _load.value = InstrumentLoad(instrument, loading: true);
+  }
+
   @override
   double get masterVolume => _volume;
 
@@ -281,6 +325,7 @@ class SoloudAudioEngine implements AudioEngine {
 
   @override
   Future<void> dispose() async {
+    _suspendTimer?.cancel();
     if (_ready) {
       _ready = false;
       _soloud.deinit();

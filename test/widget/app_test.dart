@@ -79,6 +79,35 @@ void main() {
     await disposeTree(tester, harness);
   });
 
+  testWidgets('going to the background stops playback and releases the audio device', (
+    tester,
+  ) async {
+    usePhoneScreen(tester);
+    final harness = TestHarness();
+    await tester.pumpWidget(app(harness, harness.engine));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 100));
+    final container = ProviderScope.containerOf(tester.element(find.byType(MelodiaApp)));
+    final transport = container.read(transportProvider);
+    transport.play(id: 'x', notes: const [Note(pitch: 60, start: 0, duration: 60)], bpm: 60);
+    await tester.pump();
+    expect(transport.isPlaying, isTrue);
+
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.hidden);
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
+    await tester.pump();
+    expect(transport.isPlaying, isFalse);
+    expect(harness.engine.log, containsAllInOrder(['stopAll', 'suspend']));
+
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.hidden);
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+    await tester.pump();
+    expect(harness.engine.log.last, 'resume');
+    await disposeTree(tester, harness);
+  });
+
   testWidgets('stopping playback while a screen closes does not disturb listeners', (tester) async {
     // A screen that stops the transport from dispose(), above a widget that
     // rebuilds whenever the transport changes.
