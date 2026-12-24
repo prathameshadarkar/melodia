@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Melodia's night blue: the app's background, used behind the launch
+         screen so starting the app doesn't flash white. -->
+    <color name="melodia_night">#1A1A2E</color>
+</resources>
