@@ -32,7 +32,7 @@ Float32List mixNotes({
     final sample = cache.putIfAbsent(note.pitch, () => render(instrument, note.pitch));
     final src = sample.samples;
     final step = sample.sampleRate / sampleRate; // source frames per output frame
-    final gain = velocityGain(note.velocity) * instrument.gain;
+    final gain = noteGain(instrument, note.velocity);
     final startFrame = (note.start * secondsPerBeat * sampleRate).round();
     final heldFrames = (note.duration * secondsPerBeat * sampleRate).round();
     final releaseFrames = math.max(1, (release * sampleRate).round());

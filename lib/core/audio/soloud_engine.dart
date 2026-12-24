@@ -131,7 +131,7 @@ class SoloudAudioEngine implements AudioEngine {
     return _banks[instrument]?[pitch - kLowestPitch];
   }
 
-  double _gain(int velocity) => velocityGain(velocity) * instrument.gain;
+  double _gain(int velocity) => noteGain(instrument, velocity);
 
   Duration get _release => Duration(milliseconds: instrument.releaseMs);
 

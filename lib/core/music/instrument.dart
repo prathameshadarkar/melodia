@@ -24,7 +24,7 @@ enum Instrument {
     description: 'Slow, wide detuned pad for held chords',
     gmProgram: 89,
     releaseMs: 450,
-    gain: 1.5,
+    gain: 1.25,
   );
 
   const Instrument({
@@ -54,9 +54,17 @@ enum Instrument {
       values.firstWhere((i) => i.id == id, orElse: () => Instrument.piano);
 }
 
+/// Headroom applied to every note, so a chord of several notes still fits
+/// under full scale instead of leaning on the mixer's clipper.
+const double kVoiceHeadroom = 0.7;
+
 /// Maps MIDI velocity (1..127) to a linear gain. Shared by the live engine
 /// and the offline renderer so exports match what you hear.
 double velocityGain(int velocity) {
   final v = velocity.clamp(1, 127) / 127.0;
   return 0.25 + 0.75 * v * v;
 }
+
+/// The gain of one note of [instrument] struck at [velocity].
+double noteGain(Instrument instrument, int velocity) =>
+    velocityGain(velocity) * instrument.gain * kVoiceHeadroom;

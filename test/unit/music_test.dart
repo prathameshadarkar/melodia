@@ -147,7 +147,8 @@ void main() {
         tailSeconds: 0,
       );
       expect(out[44099], 0, reason: 'silent before the note starts');
-      expect(out[44100 + 100], closeTo(0.5, 1e-6));
+      // The test sample is a constant 0.5, scaled by the note's gain.
+      expect(out[44100 + 100], closeTo(0.5 * noteGain(Instrument.piano, 127), 1e-6));
       // The 1 s test sample has run out by the time the note is released.
       expect(out.length, greaterThanOrEqualTo(2 * 44100));
     });
@@ -162,8 +163,9 @@ void main() {
       );
       final held = (0.25 * 44100).round();
       final release = (Instrument.piano.releaseMs / 1000 * 44100).round();
-      expect(out[held - 1], closeTo(0.5, 1e-6));
-      expect(out[held + release ~/ 2], closeTo(0.25, 0.01), reason: 'half-way down the fade');
+      final level = 0.5 * noteGain(Instrument.piano, 127);
+      expect(out[held - 1], closeTo(level, 1e-6));
+      expect(out[held + release ~/ 2], closeTo(level / 2, 0.01), reason: 'half-way down the fade');
       expect(out.length, held + release, reason: 'ends when the fade does');
       expect(out.last.abs(), lessThan(0.001));
     });
