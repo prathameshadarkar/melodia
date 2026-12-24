@@ -181,6 +181,19 @@ void main() {
     expect(prefs.getString(kLegacyCompositionsKey), '{not json');
   });
 
+  test('backup JSON keeps the same moment across time zones', () {
+    final made = DateTime.utc(2026, 12, 24, 3, 30);
+    final c = Composition(id: 'a', title: 'Dated', createdAt: made, updatedAt: made);
+    final json = c.toJson();
+    expect(json['createdAt'], '2026-12-24T03:30:00.000Z');
+    final back = Composition.fromJson(json)!;
+    expect(back.createdAt.isAtSameMomentAs(made), isTrue);
+    expect(back.createdAt.isUtc, isFalse, reason: 'shown in local time');
+    // A backup from before this change: local time, no offset.
+    final old = Composition.fromJson({...json, 'createdAt': '2026-12-24T09:00:00.000'})!;
+    expect(old.createdAt, DateTime(2026, 12, 24, 9));
+  });
+
   test('the real file shape from the original app imports cleanly', () async {
     // Same structure as the data found on the developer's phone: one
     // published composition, eight natural notes, no sharps.

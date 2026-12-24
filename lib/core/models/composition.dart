@@ -140,8 +140,9 @@ class Composition {
     'coverEmoji': coverEmoji,
     'playCount': playCount,
     'likeCount': likeCount,
-    'createdAt': createdAt.toIso8601String(),
-    'updatedAt': updatedAt.toIso8601String(),
+    // UTC, so a backup restored in another time zone keeps the same moment.
+    'createdAt': createdAt.toUtc().toIso8601String(),
+    'updatedAt': updatedAt.toUtc().toIso8601String(),
   };
 
   /// Reads [toJson] output. Returns null if the essentials are missing;
@@ -215,7 +216,9 @@ class Composition {
     return const [1, 2, 4, 8, 16].contains(n) ? n : 4;
   }
 
-  static DateTime? _date(Object? v) => v is String ? DateTime.tryParse(v) : null;
+  /// Reads an ISO date. Older backups wrote local time with no offset, which
+  /// parses as local; newer ones write UTC. Either way the result is local.
+  static DateTime? _date(Object? v) => v is String ? DateTime.tryParse(v)?.toLocal() : null;
 }
 
 /// "0:03", "12:40"
