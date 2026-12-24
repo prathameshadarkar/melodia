@@ -67,11 +67,6 @@ class TakeRecorder {
     if (start < 0) start = 0;
     var duration = end - start;
     if (duration < minDuration) duration = minDuration;
-    return Note(
-      pitch: pitch,
-      start: start,
-      duration: duration,
-      velocity: velocity.clamp(1, 127),
-    );
+    return Note(pitch: pitch, start: start, duration: duration, velocity: velocity.clamp(1, 127));
   }
 }

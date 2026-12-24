@@ -28,13 +28,12 @@ class Note {
 
   double get end => start + duration;
 
-  Note copyWith({int? pitch, double? start, double? duration, int? velocity}) =>
-      Note(
-        pitch: pitch ?? this.pitch,
-        start: start ?? this.start,
-        duration: duration ?? this.duration,
-        velocity: velocity ?? this.velocity,
-      );
+  Note copyWith({int? pitch, double? start, double? duration, int? velocity}) => Note(
+    pitch: pitch ?? this.pitch,
+    start: start ?? this.start,
+    duration: duration ?? this.duration,
+    velocity: velocity ?? this.velocity,
+  );
 
   Map<String, Object> toJson() => {
     'p': pitch,
@@ -108,8 +107,7 @@ double notesLength(Iterable<Note> notes) {
   return end;
 }
 
-String encodeNotes(List<Note> notes) =>
-    jsonEncode([for (final n in notes) n.toJson()]);
+String encodeNotes(List<Note> notes) => jsonEncode([for (final n in notes) n.toJson()]);
 
 List<Note> decodeNotes(String? json) {
   if (json == null || json.isEmpty) return const [];

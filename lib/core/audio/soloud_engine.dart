@@ -66,11 +66,7 @@ class SoloudAudioEngine implements AudioEngine {
   Future<void> init() => _init ??= _doInit();
 
   Future<void> _doInit() async {
-    await _soloud.init(
-      sampleRate: _sampleRate,
-      bufferSize: _bufferSize,
-      channels: Channels.stereo,
-    );
+    await _soloud.init(sampleRate: _sampleRate, bufferSize: _bufferSize, channels: Channels.stereo);
     _soloud.setMaxActiveVoiceCount(_maxVoices);
     _soloud.setGlobalVolume(_volume);
     _clickHi = await _soloud.loadAsset('assets/sounds/ui/click_hi.wav');
@@ -107,9 +103,7 @@ class SoloudAudioEngine implements AudioEngine {
       await Future.wait([
         for (var j = i; j < count && j < i + batch; j++)
           _soloud
-              .loadAsset(
-                'assets/sounds/${instrument.id}/${sampleStem(kLowestPitch + j)}.mp3',
-              )
+              .loadAsset('assets/sounds/${instrument.id}/${sampleStem(kLowestPitch + j)}.mp3')
               .then((source) => bank[j] = source),
       ]);
     }
@@ -216,11 +210,7 @@ class SoloudAudioEngine implements AudioEngine {
       } else {
         final handle = _soloud.playScheduled(source, at, volume: 0.9);
         if (!handle.isError) {
-          _scheduled.add((
-            handle: handle,
-            start: at,
-            end: at + const Duration(milliseconds: 80),
-          ));
+          _scheduled.add((handle: handle, start: at, end: at + const Duration(milliseconds: 80)));
         }
       }
     } on SoLoudException catch (e) {

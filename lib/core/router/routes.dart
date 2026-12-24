@@ -30,10 +30,8 @@ abstract final class Routes {
   static String post(String postId) => '/post/$postId';
 
   /// Comment thread for a composition id or a feed post id.
-  static String comments(String targetId, {String? title}) => _q(
-    '/comments/$targetId',
-    {'title': title},
-  );
+  static String comments(String targetId, {String? title}) =>
+      _q('/comments/$targetId', {'title': title});
 
   /// Profile of a demo author, by handle (e.g. "@sarah.composes").
   static String user(String handle) => '/user/${Uri.encodeComponent(handle)}';
@@ -45,8 +43,7 @@ abstract final class Routes {
 
   /// Chords and scales helper. With [compositionId], chords can be inserted
   /// into that composition.
-  static String theory({String? compositionId}) =>
-      _q('/theory', {'composition': compositionId});
+  static String theory({String? compositionId}) => _q('/theory', {'composition': compositionId});
 
   /// Falling-notes practice for one of your compositions, a built-in melody
   /// or a demo post.

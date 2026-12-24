@@ -179,8 +179,7 @@ class _PianoKeyboardState extends State<PianoKeyboard> {
 
   void _sync() => _pressed.value = _pointers.values.toSet();
 
-  Offset _toContent(Offset local) =>
-      local.translate(_scroll.hasClients ? _scroll.offset : 0, 0);
+  Offset _toContent(Offset local) => local.translate(_scroll.hasClients ? _scroll.offset : 0, 0);
 
   int _velocity(KeyboardLayout layout, int pitch, double dy) {
     final keyHeight = isBlackKey(pitch) ? layout.blackHeight : layout.height;
@@ -207,9 +206,7 @@ class _PianoKeyboardState extends State<PianoKeyboard> {
     if (pitch == null || pitch == current) return;
     _pointers[e.pointer] = pitch;
     if (!_pointers.containsValue(current)) widget.onNoteOff?.call(current);
-    final heldByOther = _pointers.entries.any(
-      (p) => p.key != e.pointer && p.value == pitch,
-    );
+    final heldByOther = _pointers.entries.any((p) => p.key != e.pointer && p.value == pitch);
     if (!heldByOther) widget.onNoteOn?.call(pitch, _velocity(layout, pitch, at.dy));
     _sync();
   }
@@ -261,10 +258,7 @@ class _PianoKeyboardState extends State<PianoKeyboard> {
           onSemanticTap: _tapFromSemantics,
         );
         final keys = RepaintBoundary(
-          child: CustomPaint(
-            size: Size(layout.width, layout.height),
-            painter: painter,
-          ),
+          child: CustomPaint(size: Size(layout.width, layout.height), painter: painter),
         );
         return Listener(
           behavior: HitTestBehavior.opaque,
@@ -308,79 +302,141 @@ class _KeyboardPainter extends CustomPainter {
   final bool labelAllKeys;
   final void Function(int pitch) onSemanticTap;
 
-  static const _white = Color(0xFFF5F5F5);
-  static const _whiteEdge = Color(0xFFB9BDC7);
-  static const _black = Color(0xFF1C1C1E);
-  static const _ink = Color(0xFF3A3F4B);
+  /// Height of the red felt strip where the keys meet the case.
+  static const double _felt = 5;
 
   @override
   void paint(Canvas canvas, Size size) {
     final down = pressed.value;
     final lit = highlights?.value ?? const <int>{};
     final scale = scalePitchClasses;
-    final fill = Paint();
-    final edge = Paint()
+    final gap = Paint()
       ..style = PaintingStyle.stroke
       ..strokeWidth = 1
-      ..color = _whiteEdge;
+      ..color = const Color(0xFF8E887B);
 
-    Color keyColor(int pitch, Color idle) {
-      if (down.contains(pitch)) return colors.primary;
-      if (lit.contains(pitch)) return colors.accent;
-      return idle;
-    }
-
+    // White keys: ivory with a soft shade toward the front edge, and a lip
+    // at the bottom that disappears when the key is pressed.
     for (final pitch in layout.whitePitches) {
       final r = layout.keyRect(pitch).deflate(0.5);
+      final isDown = down.contains(pitch);
+      final isLit = lit.contains(pitch);
       final rr = RRect.fromRectAndCorners(
         r,
-        bottomLeft: const Radius.circular(6),
-        bottomRight: const Radius.circular(6),
+        bottomLeft: const Radius.circular(7),
+        bottomRight: const Radius.circular(7),
       );
-      fill.color = keyColor(pitch, _white);
-      canvas.drawRRect(rr, fill);
-      canvas.drawRRect(rr, edge);
+      final Paint face = Paint();
+      if (isDown) {
+        face.color = Color.alphaBlend(colors.primary.withValues(alpha: 0.9), MelodiaColors.ivory);
+      } else if (isLit) {
+        face.color = Color.alphaBlend(colors.accent.withValues(alpha: 0.85), MelodiaColors.ivory);
+      } else {
+        face.shader = const LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: [Color(0xFFFBF8F1), MelodiaColors.ivory, MelodiaColors.ivoryShade],
+          stops: [0, 0.82, 1],
+        ).createShader(r);
+      }
+      canvas.drawRRect(rr, face);
+      if (!isDown) {
+        // The lip: the front edge of the key catching the light.
+        canvas.drawRRect(
+          RRect.fromRectAndCorners(
+            Rect.fromLTRB(r.left, r.bottom - 6, r.right, r.bottom),
+            bottomLeft: const Radius.circular(7),
+            bottomRight: const Radius.circular(7),
+          ),
+          Paint()..color = const Color(0x1F000000),
+        );
+      }
+      canvas.drawRRect(rr, gap);
 
-      final active = down.contains(pitch) || lit.contains(pitch);
+      final active = isDown || isLit;
       final isC = pitch % 12 == 0;
       if (isC || labelAllKeys) {
         _label(
           canvas,
           isC ? pitchName(pitch) : kNoteNames[pitch % 12],
-          Offset(r.center.dx, r.bottom - 12),
-          active ? Colors.white : _ink,
+          Offset(r.center.dx, r.bottom - 16),
+          active ? Colors.white : MelodiaColors.keyInk,
           bold: isC,
         );
       }
       if (scale != null && scale.contains(pitch % 12)) {
         _dot(
           canvas,
-          Offset(r.center.dx, r.bottom - 34),
+          Offset(r.center.dx, r.bottom - 38),
           root: pitch % 12 == scaleRoot,
           onDark: active,
         );
       }
     }
 
+    // Black keys: ebony with a lighter top face and a bevel at the front.
     for (var pitch = layout.lowPitch; pitch <= layout.highPitch; pitch++) {
       if (!isBlackKey(pitch)) continue;
       final r = layout.keyRect(pitch);
+      final isDown = down.contains(pitch);
+      final isLit = lit.contains(pitch);
       final rr = RRect.fromRectAndCorners(
         r,
-        bottomLeft: const Radius.circular(4),
-        bottomRight: const Radius.circular(4),
+        bottomLeft: const Radius.circular(5),
+        bottomRight: const Radius.circular(5),
       );
-      fill.color = keyColor(pitch, _black);
-      canvas.drawRRect(rr, fill);
+      // A soft shadow onto the white keys, shorter when the key is down.
+      canvas.drawRRect(
+        rr.shift(Offset(0, isDown ? 1 : 3)),
+        Paint()
+          ..color = const Color(0x55000000)
+          ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 3),
+      );
+      final Paint face = Paint();
+      if (isDown) {
+        face.color = Color.alphaBlend(colors.primary.withValues(alpha: 0.75), MelodiaColors.ebony);
+      } else if (isLit) {
+        face.color = Color.alphaBlend(colors.accent.withValues(alpha: 0.7), MelodiaColors.ebony);
+      } else {
+        face.shader = const LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: [Color(0xFF2B2B33), MelodiaColors.ebony, Color(0xFF0C0C10)],
+          stops: [0, 0.8, 1],
+        ).createShader(r);
+      }
+      canvas.drawRRect(rr, face);
+      if (!isDown) {
+        // Top face highlight, inset from the edges.
+        canvas.drawRRect(
+          RRect.fromRectAndRadius(
+            Rect.fromLTRB(r.left + 3, r.top, r.right - 3, r.bottom - 9),
+            const Radius.circular(3),
+          ),
+          Paint()..color = const Color(0x14FFFFFF),
+        );
+      }
       if (scale != null && scale.contains(pitch % 12)) {
         _dot(
           canvas,
-          Offset(r.center.dx, r.bottom - 14),
+          Offset(r.center.dx, r.bottom - 16),
           root: pitch % 12 == scaleRoot,
           onDark: true,
         );
       }
     }
+
+    // The felt strip, drawn last so it sits over the top of every key.
+    canvas.drawRect(Rect.fromLTWH(0, 0, size.width, _felt), Paint()..color = MelodiaColors.felt);
+    canvas.drawRect(
+      Rect.fromLTWH(0, _felt, size.width, 3),
+      Paint()
+        ..shader = const LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: [Color(0x40000000), Color(0x00000000)],
+        ).createShader(Rect.fromLTWH(0, _felt, size.width, 3)),
+    );
   }
 
   void _dot(Canvas canvas, Offset at, {required bool root, required bool onDark}) {

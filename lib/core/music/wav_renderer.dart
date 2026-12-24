@@ -112,11 +112,6 @@ class WavRenderJob {
 
 /// Top-level so it can be handed to `compute`.
 Uint8List renderWavFile(WavRenderJob job) => encodeWav(
-  mixNotes(
-    notes: job.notes,
-    bpm: job.bpm,
-    instrument: job.instrument,
-    sampleRate: job.sampleRate,
-  ),
+  mixNotes(notes: job.notes, bpm: job.bpm, instrument: job.instrument, sampleRate: job.sampleRate),
   sampleRate: job.sampleRate,
 );

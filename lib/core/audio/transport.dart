@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/foundation.dart';
+import 'package:flutter/scheduler.dart';
 
 import '../music/instrument.dart';
 import '../music/note.dart';
@@ -141,8 +142,32 @@ class Transport extends ChangeNotifier implements SequencerSink {
     );
   }
 
+  bool _disposed = false;
+  bool _notifyQueued = false;
+
+  /// Screens stop playback from their `dispose`, which runs while Flutter is
+  /// tearing the tree down; telling listeners right then would make widgets
+  /// underneath rebuild mid-teardown. In that phase the notification waits
+  /// for the end of the frame.
+  @override
+  void notifyListeners() {
+    if (_disposed) return;
+    final binding = SchedulerBinding.instance;
+    if (binding.schedulerPhase != SchedulerPhase.persistentCallbacks) {
+      super.notifyListeners();
+      return;
+    }
+    if (_notifyQueued) return;
+    _notifyQueued = true;
+    binding.addPostFrameCallback((_) {
+      _notifyQueued = false;
+      if (!_disposed) super.notifyListeners();
+    });
+  }
+
   @override
   void dispose() {
+    _disposed = true;
     _timer?.cancel();
     _sequencer?.stop();
     super.dispose();

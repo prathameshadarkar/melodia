@@ -47,11 +47,19 @@ flutter:
     - assets/sounds/epiano/
     - assets/sounds/pad/
     - assets/sounds/ui/
-    - assets/fonts/OFL.txt
+    - assets/fonts/OFL-Inter.txt
+    - assets/fonts/OFL-DMSerifDisplay.txt
 
-  # Inter is bundled (SIL Open Font License) instead of fetched by
-  # google_fonts, so release builds need no INTERNET permission.
+  # Fonts are bundled (both under the SIL Open Font License) instead of
+  # fetched by google_fonts, so release builds need no INTERNET permission.
+  # Inter is the interface face; DM Serif Display sets titles, the way a
+  # printed score sets the name of a piece.
   fonts:
     - family: Inter
       fonts:
         - asset: assets/fonts/Inter.ttf
+    - family: DMSerifDisplay
+      fonts:
+        - asset: assets/fonts/DMSerifDisplay-Regular.ttf
+        - asset: assets/fonts/DMSerifDisplay-Italic.ttf
+          style: italic

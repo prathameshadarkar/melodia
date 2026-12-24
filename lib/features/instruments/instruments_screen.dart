@@ -61,9 +61,7 @@ class _InstrumentsScreenState extends ConsumerState<InstrumentsScreen> {
   Future<void> _use(Instrument instrument, {bool preview = true}) async {
     setState(() => _selected = instrument);
     if (!widget.pickMode) {
-      ref.read(settingsProvider.notifier).update(
-        (s) => s.copyWith(defaultInstrument: instrument),
-      );
+      ref.read(settingsProvider.notifier).update((s) => s.copyWith(defaultInstrument: instrument));
     }
     final transport = ref.read(transportProvider);
     transport.stop();
@@ -132,9 +130,8 @@ class _InstrumentsScreenState extends ConsumerState<InstrumentsScreen> {
                       semanticFormatterCallback: (v) => '${(v * 100).round()} percent',
                       label: '${(settings.volume * 100).round()}%',
                       divisions: 20,
-                      onChanged: (v) => ref
-                          .read(settingsProvider.notifier)
-                          .update((s) => s.copyWith(volume: v)),
+                      onChanged: (v) =>
+                          ref.read(settingsProvider.notifier).update((s) => s.copyWith(volume: v)),
                     ),
                   ),
                   SizedBox(
@@ -153,9 +150,8 @@ class _InstrumentsScreenState extends ConsumerState<InstrumentsScreen> {
                 title: const Text('Reverb'),
                 subtitle: const Text('Adds the sound of a room'),
                 value: settings.reverb,
-                onChanged: (v) => ref
-                    .read(settingsProvider.notifier)
-                    .update((s) => s.copyWith(reverb: v)),
+                onChanged: (v) =>
+                    ref.read(settingsProvider.notifier).update((s) => s.copyWith(reverb: v)),
               ),
             ],
           ),
@@ -240,6 +236,7 @@ class _InstrumentCard extends StatelessWidget {
       button: true,
       label: '${instrument.label}. ${instrument.description}',
       hint: selected ? 'Selected. Tap to hear it again' : 'Tap to select and hear it',
+      onTap: onTap,
       excludeSemantics: true,
       child: MCard(
         onTap: onTap,

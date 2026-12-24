@@ -45,11 +45,7 @@ Uint8List writeMidiFile({
 
   if (title != null && title.isNotEmpty) meta(0x03, utf8.encode(title));
   final microsPerBeat = (60e6 / bpm).round().clamp(1, 0xFFFFFF);
-  meta(0x51, [
-    (microsPerBeat >> 16) & 0xFF,
-    (microsPerBeat >> 8) & 0xFF,
-    microsPerBeat & 0xFF,
-  ]);
+  meta(0x51, [(microsPerBeat >> 16) & 0xFF, (microsPerBeat >> 8) & 0xFF, microsPerBeat & 0xFF]);
   meta(0x58, [beatsPerBar.clamp(1, 255), _log2(beatUnit), 24, 8]);
   track.add([0, 0xC0, program.clamp(0, 127)]);
 
@@ -98,9 +94,4 @@ int _log2(int v) {
 
 List<int> _u16(int v) => [(v >> 8) & 0xFF, v & 0xFF];
 
-List<int> _u32(int v) => [
-  (v >> 24) & 0xFF,
-  (v >> 16) & 0xFF,
-  (v >> 8) & 0xFF,
-  v & 0xFF,
-];
+List<int> _u32(int v) => [(v >> 24) & 0xFF, (v >> 16) & 0xFF, (v >> 8) & 0xFF, v & 0xFF];

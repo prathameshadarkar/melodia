@@ -268,7 +268,10 @@ List<FeedPost> demoFeed(DateTime now) {
           'G4:1 A4:1 B4:1 | D5:2 B4:1 | A4:1 G4:1 E4:1 | G4:3 | '
           'E4:1 G4:1 A4:1 | B4:2 A4:1 | G4:1 E4:1 D4:1 | G4:3',
         ),
-        melody('G2+D3:3 | G2+D3:3 | C3+G3:3 | G2+D3:3 | C3+G3:3 | G2+D3:3 | D3+A3:3 | G2+D3:3', velocity: 74),
+        melody(
+          'G2+D3:3 | G2+D3:3 | C3+G3:3 | G2+D3:3 | C3+G3:3 | G2+D3:3 | D3+A3:3 | G2+D3:3',
+          velocity: 74,
+        ),
       ]),
     ),
   ];

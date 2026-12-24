@@ -32,9 +32,7 @@ class CommentRepository {
       ..addColumns([_db.comments.targetId, count])
       ..groupBy([_db.comments.targetId]);
     return query.watch().map(
-      (rows) => {
-        for (final r in rows) r.read(_db.comments.targetId)!: r.read(count) ?? 0,
-      },
+      (rows) => {for (final r in rows) r.read(_db.comments.targetId)!: r.read(count) ?? 0},
     );
   }
 
@@ -55,8 +53,7 @@ class CommentRepository {
     return row;
   }
 
-  Future<void> delete(String id) =>
-      (_db.delete(_db.comments)..where((t) => t.id.equals(id))).go();
+  Future<void> delete(String id) => (_db.delete(_db.comments)..where((t) => t.id.equals(id))).go();
 }
 
 /// Voice memos: the audio files live in `<documents>/memos/`, and each has a
@@ -91,8 +88,7 @@ class MemoRepository {
 
   /// All memos, newest first.
   Stream<List<VoiceMemoRow>> watchAll() =>
-      (_db.select(_db.voiceMemos)..orderBy([(t) => OrderingTerm.desc(t.createdAt)]))
-          .watch();
+      (_db.select(_db.voiceMemos)..orderBy([(t) => OrderingTerm.desc(t.createdAt)])).watch();
 
   /// Memos attached to one composition, newest first.
   Stream<List<VoiceMemoRow>> watchFor(String compositionId) =>
@@ -100,6 +96,10 @@ class MemoRepository {
             ..where((t) => t.compositionId.equals(compositionId))
             ..orderBy([(t) => OrderingTerm.desc(t.createdAt)]))
           .watch();
+
+  /// Memos attached to one composition, read once.
+  Future<List<VoiceMemoRow>> getFor(String compositionId) =>
+      (_db.select(_db.voiceMemos)..where((t) => t.compositionId.equals(compositionId))).get();
 
   /// Records a finished recording at [filePath] (inside [directory]).
   Future<VoiceMemoRow> add({
@@ -120,16 +120,14 @@ class MemoRepository {
     return row;
   }
 
-  Future<void> rename(String id, String title) =>
-      (_db.update(_db.voiceMemos)..where((t) => t.id.equals(id))).write(
-        VoiceMemosCompanion(title: Value(title.trim())),
-      );
+  Future<void> rename(String id, String title) => (_db.update(
+    _db.voiceMemos,
+  )..where((t) => t.id.equals(id))).write(VoiceMemosCompanion(title: Value(title.trim())));
 
   /// Attaches a memo to a composition, or detaches it with null.
-  Future<void> attach(String id, String? compositionId) =>
-      (_db.update(_db.voiceMemos)..where((t) => t.id.equals(id))).write(
-        VoiceMemosCompanion(compositionId: Value(compositionId)),
-      );
+  Future<void> attach(String id, String? compositionId) => (_db.update(
+    _db.voiceMemos,
+  )..where((t) => t.id.equals(id))).write(VoiceMemosCompanion(compositionId: Value(compositionId)));
 
   /// Deletes the memo and its audio file.
   Future<void> delete(VoiceMemoRow memo) async {
@@ -159,8 +157,9 @@ class SessionRepository {
 
   final AppDatabase _db;
 
-  /// Logs one sitting. Sessions shorter than five seconds are ignored, so
-  /// opening and closing a screen doesn't count as practice.
+  /// Logs one sitting. Sittings shorter than five seconds are ignored.
+  /// Callers only log sittings in which something was played or answered:
+  /// opening a screen and looking at it isn't practice.
   Future<void> log({
     required SessionKind kind,
     required DateTime startedAt,
@@ -170,24 +169,24 @@ class SessionRepository {
     double? accuracy,
   }) async {
     if (durationSeconds < 5) return;
-    await _db.into(_db.practiceSessions).insert(
-      PracticeSessionRow(
-        id: _uuid.v4(),
-        kind: kind.name,
-        label: label,
-        startedAt: startedAt,
-        durationSeconds: durationSeconds,
-        notesPlayed: notesPlayed,
-        accuracy: accuracy?.clamp(0.0, 1.0),
-      ),
-    );
+    await _db
+        .into(_db.practiceSessions)
+        .insert(
+          PracticeSessionRow(
+            id: _uuid.v4(),
+            kind: kind.name,
+            label: label,
+            startedAt: startedAt,
+            durationSeconds: durationSeconds,
+            notesPlayed: notesPlayed,
+            accuracy: accuracy?.clamp(0.0, 1.0),
+          ),
+        );
   }
 
   /// All sessions, newest first.
   Stream<List<PracticeSessionRow>> watchAll() =>
-      (_db.select(_db.practiceSessions)
-            ..orderBy([(t) => OrderingTerm.desc(t.startedAt)]))
-          .watch();
+      (_db.select(_db.practiceSessions)..orderBy([(t) => OrderingTerm.desc(t.startedAt)])).watch();
 }
 
 /// Likes on demo feed posts.
@@ -196,20 +195,16 @@ class FeedLikeRepository {
 
   final AppDatabase _db;
 
-  Stream<Set<String>> watchLiked() => _db
-      .select(_db.feedLikes)
-      .watch()
-      .map((rows) => {for (final r in rows) r.postId});
+  Stream<Set<String>> watchLiked() =>
+      _db.select(_db.feedLikes).watch().map((rows) => {for (final r in rows) r.postId});
 
   /// Likes the post if it isn't liked, unlikes it if it is.
   Future<void> toggle(String postId) async {
-    final existing = await (_db.select(_db.feedLikes)
-          ..where((t) => t.postId.equals(postId)))
-        .getSingleOrNull();
+    final existing = await (_db.select(
+      _db.feedLikes,
+    )..where((t) => t.postId.equals(postId))).getSingleOrNull();
     if (existing == null) {
-      await _db.into(_db.feedLikes).insert(
-        FeedLikeRow(postId: postId, likedAt: DateTime.now()),
-      );
+      await _db.into(_db.feedLikes).insert(FeedLikeRow(postId: postId, likedAt: DateTime.now()));
     } else {
       await (_db.delete(_db.feedLikes)..where((t) => t.postId.equals(postId))).go();
     }

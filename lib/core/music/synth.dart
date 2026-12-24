@@ -17,12 +17,11 @@ class SynthSample {
   final int sampleRate;
 }
 
-SynthSample renderInstrumentSample(Instrument instrument, int pitch) =>
-    switch (instrument) {
-      Instrument.piano => _piano(pitch),
-      Instrument.epiano => _epiano(pitch),
-      Instrument.pad => _pad(pitch),
-    };
+SynthSample renderInstrumentSample(Instrument instrument, int pitch) => switch (instrument) {
+  Instrument.piano => _piano(pitch),
+  Instrument.epiano => _epiano(pitch),
+  Instrument.pad => _pad(pitch),
+};
 
 const double _twoPi = 2 * math.pi;
 
@@ -182,9 +181,8 @@ SynthSample _pad(int m) {
   }
   for (var n = 0; n < y.length; n++) {
     final t = n / sr;
-    y[n] *= (1 - math.exp(-t / 0.06)) *
-        math.exp(-t / 7.0) *
-        (1 + 0.05 * math.sin(_twoPi * 0.4 * t));
+    y[n] *=
+        (1 - math.exp(-t / 0.06)) * math.exp(-t / 7.0) * (1 + 0.05 * math.sin(_twoPi * 0.4 * t));
   }
   final gain = _lerp(m, [36, 60, 96], [0.9, 0.8, 0.6]);
   return SynthSample(_finish(y, sr, 0.85 * gain, 0.6), sr);

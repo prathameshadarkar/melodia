@@ -163,8 +163,7 @@ class AppSettings {
   /// its default.
   factory AppSettings.fromMap(Map<String, String> m) {
     const d = AppSettings();
-    bool flag(String key, bool fallback) =>
-        m[key] == null ? fallback : m[key] == 'true';
+    bool flag(String key, bool fallback) => m[key] == null ? fallback : m[key] == 'true';
     int number(String key, int fallback, int min, int max) =>
         (int.tryParse(m[key] ?? '') ?? fallback).clamp(min, max);
     double real(String key, double fallback, double min, double max) =>

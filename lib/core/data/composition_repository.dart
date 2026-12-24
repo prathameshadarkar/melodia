@@ -11,8 +11,7 @@ import '../providers.dart';
 
 /// Reads and writes compositions and the collections they are filed in.
 class CompositionRepository {
-  CompositionRepository(this._db, {DateTime Function()? now})
-    : _now = now ?? DateTime.now;
+  CompositionRepository(this._db, {DateTime Function()? now}) : _now = now ?? DateTime.now;
 
   final AppDatabase _db;
   final DateTime Function() _now;
@@ -20,28 +19,26 @@ class CompositionRepository {
 
   /// All compositions, most recently edited first.
   Stream<List<Composition>> watchAll() {
-    final query = _db.select(_db.compositions)
-      ..orderBy([(t) => OrderingTerm.desc(t.updatedAt)]);
+    final query = _db.select(_db.compositions)..orderBy([(t) => OrderingTerm.desc(t.updatedAt)]);
     return query.watch().map((rows) => rows.map(compositionFromRow).toList());
   }
 
   Stream<Composition?> watch(String id) {
     final query = _db.select(_db.compositions)..where((t) => t.id.equals(id));
-    return query.watchSingleOrNull().map(
-      (row) => row == null ? null : compositionFromRow(row),
-    );
+    return query.watchSingleOrNull().map((row) => row == null ? null : compositionFromRow(row));
   }
 
   Future<Composition?> get(String id) async {
-    final row = await (_db.select(_db.compositions)..where((t) => t.id.equals(id)))
-        .getSingleOrNull();
+    final row = await (_db.select(
+      _db.compositions,
+    )..where((t) => t.id.equals(id))).getSingleOrNull();
     return row == null ? null : compositionFromRow(row);
   }
 
   Future<List<Composition>> getAll() async {
-    final rows = await (_db.select(_db.compositions)
-          ..orderBy([(t) => OrderingTerm.desc(t.updatedAt)]))
-        .get();
+    final rows = await (_db.select(
+      _db.compositions,
+    )..orderBy([(t) => OrderingTerm.desc(t.updatedAt)])).get();
     return rows.map(compositionFromRow).toList();
   }
 
@@ -79,10 +76,7 @@ class CompositionRepository {
 
   /// Inserts or replaces [composition], stamping it as edited now.
   Future<Composition> save(Composition composition) async {
-    final saved = composition.copyWith(
-      notes: sortedNotes(composition.notes),
-      updatedAt: _now(),
-    );
+    final saved = composition.copyWith(notes: sortedNotes(composition.notes), updatedAt: _now());
     await _db.into(_db.compositions).insertOnConflictUpdate(compositionToRow(saved));
     return saved;
   }
@@ -135,10 +129,9 @@ class CompositionRepository {
         CompositionsCompanion(status: Value(status.name), updatedAt: Value(_now())),
       );
 
-  Future<void> setCollection(String id, String? collectionId) =>
-      (_db.update(_db.compositions)..where((t) => t.id.equals(id))).write(
-        CompositionsCompanion(collectionId: Value(collectionId)),
-      );
+  Future<void> setCollection(String id, String? collectionId) => (_db.update(
+    _db.compositions,
+  )..where((t) => t.id.equals(id))).write(CompositionsCompanion(collectionId: Value(collectionId)));
 
   /// Counts a play. Doesn't touch `updatedAt`, so listening doesn't reorder
   /// the library.
@@ -159,10 +152,9 @@ class CompositionRepository {
     return row;
   }
 
-  Future<void> renameCollection(String id, String name) =>
-      (_db.update(_db.collections)..where((t) => t.id.equals(id))).write(
-        CollectionsCompanion(name: Value(name.trim())),
-      );
+  Future<void> renameCollection(String id, String name) => (_db.update(
+    _db.collections,
+  )..where((t) => t.id.equals(id))).write(CollectionsCompanion(name: Value(name.trim())));
 
   /// Deletes a collection. Its compositions stay in the library, unfiled.
   Future<void> deleteCollection(String id) =>

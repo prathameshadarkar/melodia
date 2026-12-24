@@ -70,14 +70,24 @@ void main() {
     });
 
     test('A minor chords and sevenths in G major', () {
-      expect(
-        diatonicChords(9, ScaleType.minor).map((c) => c.symbol),
-        ['Am', 'Bdim', 'C', 'Dm', 'Em', 'F', 'G'],
-      );
-      expect(
-        diatonicChords(7, ScaleType.major, sevenths: true).map((c) => c.symbol),
-        ['Gmaj7', 'Am7', 'Bm7', 'Cmaj7', 'D7', 'Em7', 'F#m7♭5'],
-      );
+      expect(diatonicChords(9, ScaleType.minor).map((c) => c.symbol), [
+        'Am',
+        'Bdim',
+        'C',
+        'Dm',
+        'Em',
+        'F',
+        'G',
+      ]);
+      expect(diatonicChords(7, ScaleType.major, sevenths: true).map((c) => c.symbol), [
+        'Gmaj7',
+        'Am7',
+        'Bm7',
+        'Cmaj7',
+        'D7',
+        'Em7',
+        'F#m7♭5',
+      ]);
     });
 
     test('pentatonic scales have no diatonic chords', () {
@@ -160,7 +170,9 @@ void main() {
 
     test('loud chords are scaled down instead of clipping', () {
       final out = mixNotes(
-        notes: [for (var i = 0; i < 6; i++) Note(pitch: 60 + i, start: 0, duration: 1, velocity: 127)],
+        notes: [
+          for (var i = 0; i < 6; i++) Note(pitch: 60 + i, start: 0, duration: 1, velocity: 127),
+        ],
         bpm: 60,
         instrument: Instrument.piano,
         sampleFor: ramp,

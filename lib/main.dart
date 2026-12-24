@@ -50,7 +50,9 @@ Future<Widget> bootstrap({AppDatabase? database, AudioEngine? engine}) async {
 
 void _registerLicenses() {
   LicenseRegistry.addLicense(() async* {
-    final ofl = await rootBundle.loadString('assets/fonts/OFL.txt');
-    yield LicenseEntryWithLineBreaks(['Inter (font)'], ofl);
+    final inter = await rootBundle.loadString('assets/fonts/OFL-Inter.txt');
+    yield LicenseEntryWithLineBreaks(['Inter (font)'], inter);
+    final serif = await rootBundle.loadString('assets/fonts/OFL-DMSerifDisplay.txt');
+    yield LicenseEntryWithLineBreaks(['DM Serif Display (font)'], serif);
   });
 }

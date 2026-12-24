@@ -24,11 +24,8 @@ class Compositions extends Table {
 
   /// draft | published | archived
   TextColumn get status => text().withDefault(const Constant('draft'))();
-  TextColumn get collectionId => text().nullable().references(
-    Collections,
-    #id,
-    onDelete: KeyAction.setNull,
-  )();
+  TextColumn get collectionId =>
+      text().nullable().references(Collections, #id, onDelete: KeyAction.setNull)();
   TextColumn get coverEmoji => text().withDefault(const Constant('🎵'))();
   IntColumn get playCount => integer().withDefault(const Constant(0))();
   IntColumn get likeCount => integer().withDefault(const Constant(0))();
@@ -71,11 +68,8 @@ class VoiceMemos extends Table {
   TextColumn get title => text()();
   TextColumn get fileName => text()();
   IntColumn get durationMs => integer().withDefault(const Constant(0))();
-  TextColumn get compositionId => text().nullable().references(
-    Compositions,
-    #id,
-    onDelete: KeyAction.setNull,
-  )();
+  TextColumn get compositionId =>
+      text().nullable().references(Compositions, #id, onDelete: KeyAction.setNull)();
   DateTimeColumn get createdAt => dateTime()();
 
   @override
@@ -123,15 +117,7 @@ class FeedLikes extends Table {
 }
 
 @DriftDatabase(
-  tables: [
-    Compositions,
-    Collections,
-    Comments,
-    VoiceMemos,
-    PracticeSessions,
-    Settings,
-    FeedLikes,
-  ],
+  tables: [Compositions, Collections, Comments, VoiceMemos, PracticeSessions, Settings, FeedLikes],
 )
 class AppDatabase extends _$AppDatabase {
   /// Pass an executor directly in tests (`NativeDatabase.memory()`).
@@ -165,13 +151,12 @@ class AppDatabase extends _$AppDatabase {
   }
 
   Future<String?> readSetting(String key) async {
-    final row = await (select(settings)..where((t) => t.key.equals(key)))
-        .getSingleOrNull();
+    final row = await (select(settings)..where((t) => t.key.equals(key))).getSingleOrNull();
     return row?.value;
   }
 
-  Future<void> writeSetting(String key, String value) => into(settings)
-      .insertOnConflictUpdate(SettingsCompanion.insert(key: key, value: value));
+  Future<void> writeSetting(String key, String value) =>
+      into(settings).insertOnConflictUpdate(SettingsCompanion.insert(key: key, value: value));
 
   Future<void> deleteSetting(String key) =>
       (delete(settings)..where((t) => t.key.equals(key))).go();

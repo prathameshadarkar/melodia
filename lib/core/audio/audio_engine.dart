@@ -74,9 +74,7 @@ class SilentAudioEngine implements AudioEngine {
   /// Supplies [now] in tests that need to control the engine clock.
   final Duration Function()? clock;
   final Stopwatch _stopwatch = Stopwatch();
-  final ValueNotifier<InstrumentLoad> _load = ValueNotifier(
-    const InstrumentLoad(Instrument.piano),
-  );
+  final ValueNotifier<InstrumentLoad> _load = ValueNotifier(const InstrumentLoad(Instrument.piano));
 
   /// Everything asked of the engine, for assertions in tests:
   /// "on 60", "off 60", "note 60 @1000000 +500000", "click accent", "stopAll".

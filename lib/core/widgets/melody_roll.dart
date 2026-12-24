@@ -40,8 +40,7 @@ class MelodyRoll extends ConsumerStatefulWidget {
   ConsumerState<MelodyRoll> createState() => _MelodyRollState();
 }
 
-class _MelodyRollState extends ConsumerState<MelodyRoll>
-    with SingleTickerProviderStateMixin {
+class _MelodyRollState extends ConsumerState<MelodyRoll> with SingleTickerProviderStateMixin {
   late final Ticker _ticker;
   final ValueNotifier<double?> _playhead = ValueNotifier(null);
   late Transport _transport;
@@ -52,9 +51,7 @@ class _MelodyRollState extends ConsumerState<MelodyRoll>
     _transport = ref.read(transportProvider);
     _ticker = createTicker((_) {
       final id = widget.playId;
-      _playhead.value = id != null && _transport.isPlayingId(id)
-          ? _transport.positionBeats
-          : null;
+      _playhead.value = id != null && _transport.isPlayingId(id) ? _transport.positionBeats : null;
     });
     _transport.addListener(_syncTicker);
     _syncTicker();
@@ -98,7 +95,7 @@ class _MelodyRollState extends ConsumerState<MelodyRoll>
         borderRadius: BorderRadius.circular(widget.borderRadius),
         child: Container(
           height: widget.height,
-          color: c.isDark ? const Color(0xFF10172B) : c.elevated,
+          color: c.inset,
           child: empty
               ? Center(child: Text(widget.emptyLabel, style: context.text.bodySmall))
               : CustomPaint(
@@ -165,9 +162,9 @@ class _RollPainter extends CustomPainter {
       if (high - low < 11) high++;
     }
     final rows = high - low + 1;
-    const pad = 6.0;
+    final pad = size.height < 60 ? 4.0 : 6.0;
     final rowHeight = (size.height - pad * 2) / rows;
-    final noteHeight = rowHeight.clamp(2.5, 14.0);
+    final noteHeight = rowHeight.clamp(3.0, 14.0);
 
     void drawNote(Note n, {required bool recording}) {
       final sounding = head != null && head >= n.start && head < n.end;
@@ -215,7 +212,5 @@ class _RollPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(_RollPainter old) =>
-      !identical(old.notes, notes) ||
-      old.colors != colors ||
-      old.beatsPerBar != beatsPerBar;
+      !identical(old.notes, notes) || old.colors != colors || old.beatsPerBar != beatsPerBar;
 }

@@ -14,11 +14,7 @@ const String kLegacyCompositionsKey = 'melodia_compositions';
 const String kLegacyMigratedSetting = 'legacy_prefs_migrated';
 
 class LegacyMigrationResult {
-  const LegacyMigrationResult({
-    required this.ran,
-    this.imported = 0,
-    this.skipped = 0,
-  });
+  const LegacyMigrationResult({required this.ran, this.imported = 0, this.skipped = 0});
 
   /// False when the import had already run on an earlier launch.
   final bool ran;
@@ -65,9 +61,9 @@ Future<LegacyMigrationResult> migrateLegacyCompositions({
       }
       await db.transaction(() async {
         final idColumn = db.compositions.id;
-        final existing = await (db.selectOnly(db.compositions)..addColumns([idColumn]))
-            .map((row) => row.read(idColumn)!)
-            .get();
+        final existing = await (db.selectOnly(
+          db.compositions,
+        )..addColumns([idColumn])).map((row) => row.read(idColumn)!).get();
         final seen = existing.toSet();
         for (final c in compositions) {
           // Skip ids already in the database (and duplicates in the old

@@ -24,7 +24,8 @@ Map<String, Object?> legacy({
   'description': 'A simple scale to get started.',
   'genre': 'Jazz',
   'bpm': bpm,
-  'notes': notes ??
+  'notes':
+      notes ??
       <Object?>[
         {'note': 'C', 'octave': 4, 'startBeat': 0, 'duration': 0.5, 'velocity': 100},
         {'note': 'C#', 'octave': 4, 'startBeat': 0.5, 'duration': 0.5, 'velocity': 90},
@@ -111,8 +112,9 @@ void main() {
     expect(first.imported, 2);
 
     // The user renames a composition in the new app…
-    await (db.update(db.compositions)..where((t) => t.id.equals('a')))
-        .write(const CompositionsCompanion(title: Value('Renamed')));
+    await (db.update(
+      db.compositions,
+    )..where((t) => t.id.equals('a'))).write(const CompositionsCompanion(title: Value('Renamed')));
 
     // …and the import runs again on the next launch.
     final second = await migrateLegacyCompositions(db: db, prefs: prefs);
@@ -141,13 +143,16 @@ void main() {
 
   test('unreadable entries and notes are skipped, the rest still imports', () async {
     final prefs = await prefsWith([
-      legacy(id: 'good', notes: [
-        {'note': 'E', 'octave': 4, 'startBeat': 0, 'duration': 1, 'velocity': 100},
-        {'note': 'X', 'octave': 4, 'startBeat': 1, 'duration': 1, 'velocity': 100},
-        {'note': 'G', 'octave': 4, 'startBeat': -2, 'duration': 1, 'velocity': 100},
-        {'note': 'G', 'octave': 4, 'startBeat': 2},
-        'nonsense',
-      ]),
+      legacy(
+        id: 'good',
+        notes: [
+          {'note': 'E', 'octave': 4, 'startBeat': 0, 'duration': 1, 'velocity': 100},
+          {'note': 'X', 'octave': 4, 'startBeat': 1, 'duration': 1, 'velocity': 100},
+          {'note': 'G', 'octave': 4, 'startBeat': -2, 'duration': 1, 'velocity': 100},
+          {'note': 'G', 'octave': 4, 'startBeat': 2},
+          'nonsense',
+        ],
+      ),
       {'title': 'no id'},
       42,
     ]);
@@ -180,16 +185,21 @@ void main() {
     // Same structure as the data found on the developer's phone: one
     // published composition, eight natural notes, no sharps.
     final prefs = await prefsWith([
-      legacy(id: 'f3b1', status: 'published', bpm: 84, notes: [
-        for (final (i, name) in ['C', 'D', 'E', 'F', 'G', 'A', 'B', 'C'].indexed)
-          {
-            'note': name,
-            'octave': i == 7 ? 5 : 4,
-            'startBeat': i * 0.5,
-            'duration': i == 7 ? 1.0 : 0.5,
-            'velocity': 100,
-          },
-      ]),
+      legacy(
+        id: 'f3b1',
+        status: 'published',
+        bpm: 84,
+        notes: [
+          for (final (i, name) in ['C', 'D', 'E', 'F', 'G', 'A', 'B', 'C'].indexed)
+            {
+              'note': name,
+              'octave': i == 7 ? 5 : 4,
+              'startBeat': i * 0.5,
+              'duration': i == 7 ? 1.0 : 0.5,
+              'velocity': 100,
+            },
+        ],
+      ),
     ]);
     await migrateLegacyCompositions(db: db, prefs: prefs);
     final c = (await all()).single;

@@ -8,10 +8,8 @@ enum CompositionStatus {
   published,
   archived;
 
-  static CompositionStatus byName(Object? name) => values.firstWhere(
-    (s) => s.name == name,
-    orElse: () => CompositionStatus.draft,
-  );
+  static CompositionStatus byName(Object? name) =>
+      values.firstWhere((s) => s.name == name, orElse: () => CompositionStatus.draft);
 }
 
 const List<String> kGenres = [
@@ -71,10 +69,9 @@ class Composition {
 
   double get lengthBeats => notesLength(notes);
 
-  Duration get duration =>
-      Duration(microseconds: (lengthBeats * 60e6 / bpm).round());
+  Duration get duration => Duration(microseconds: (lengthBeats * 60e6 / bpm).round());
 
-  /// "01:23"
+  /// "1:23"
   String get formattedDuration => formatDuration(duration);
 
   String get timeSignature => '$beatsPerBar/$beatUnit';
@@ -221,9 +218,9 @@ class Composition {
   static DateTime? _date(Object? v) => v is String ? DateTime.tryParse(v) : null;
 }
 
+/// "0:03", "12:40"
 String formatDuration(Duration d) {
   final seconds = d.inSeconds;
-  final mm = (seconds ~/ 60).toString().padLeft(2, '0');
   final ss = (seconds % 60).toString().padLeft(2, '0');
-  return '$mm:$ss';
+  return '${seconds ~/ 60}:$ss';
 }

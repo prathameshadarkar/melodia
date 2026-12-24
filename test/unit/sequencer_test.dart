@@ -51,9 +51,7 @@ void main() {
     now = 0;
   });
 
-  final scale = [
-    for (var i = 0; i < 8; i++) Note(pitch: 60 + i, start: i * 0.5, duration: 0.5),
-  ];
+  final scale = [for (var i = 0; i < 8; i++) Note(pitch: 60 + i, start: i * 0.5, duration: 0.5)];
 
   test('every note is emitted exactly once, at its exact time', () {
     final seq = make(scale)..start();

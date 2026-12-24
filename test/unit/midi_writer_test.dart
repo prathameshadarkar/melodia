@@ -64,14 +64,16 @@ void main() {
   });
 
   test('tempo, time signature, title and program are written', () {
-    final midi = _Midi(writeMidiFile(
-      notes: notes,
-      bpm: 90,
-      beatsPerBar: 6,
-      beatUnit: 8,
-      program: 4,
-      title: 'Sunrise Étude',
-    ));
+    final midi = _Midi(
+      writeMidiFile(
+        notes: notes,
+        bpm: 90,
+        beatsPerBar: 6,
+        beatUnit: 8,
+        program: 4,
+        title: 'Sunrise Étude',
+      ),
+    );
     final tempo = midi.meta(0x51);
     final micros = (tempo[0] << 16) | (tempo[1] << 8) | tempo[2];
     expect(micros, 666667, reason: '60 000 000 / 90 bpm');
@@ -89,10 +91,15 @@ void main() {
   });
 
   test('a repeated note is released before it is struck again', () {
-    final midi = _Midi(writeMidiFile(notes: const [
-      Note(pitch: 60, start: 0, duration: 1),
-      Note(pitch: 60, start: 1, duration: 1),
-    ], bpm: 120));
+    final midi = _Midi(
+      writeMidiFile(
+        notes: const [
+          Note(pitch: 60, start: 0, duration: 1),
+          Note(pitch: 60, start: 1, duration: 1),
+        ],
+        bpm: 120,
+      ),
+    );
     final at480 = midi.events.where((e) => e.tick == 480).map((e) => e.kind).toList();
     expect(at480, ['off', 'on']);
   });
@@ -106,10 +113,15 @@ void main() {
   });
 
   test('long gaps use multi-byte delta times', () {
-    final midi = _Midi(writeMidiFile(notes: const [
-      Note(pitch: 60, start: 0, duration: 0.25),
-      Note(pitch: 72, start: 100, duration: 1),
-    ], bpm: 120));
+    final midi = _Midi(
+      writeMidiFile(
+        notes: const [
+          Note(pitch: 60, start: 0, duration: 0.25),
+          Note(pitch: 72, start: 100, duration: 1),
+        ],
+        bpm: 120,
+      ),
+    );
     expect(midi.events.where((e) => e.kind == 'on').last.tick, 48000);
   });
 
@@ -120,9 +132,12 @@ void main() {
   });
 
   test('pitch and velocity are clamped into MIDI range', () {
-    final midi = _Midi(writeMidiFile(notes: const [
-      Note(pitch: 200, start: 0, duration: 1, velocity: 300),
-    ], bpm: 120));
+    final midi = _Midi(
+      writeMidiFile(
+        notes: const [Note(pitch: 200, start: 0, duration: 1, velocity: 300)],
+        bpm: 120,
+      ),
+    );
     final on = midi.events.firstWhere((e) => e.kind == 'on');
     expect(on.a, 127);
     expect(on.b, 127);

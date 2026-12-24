@@ -23,9 +23,7 @@ final audioEngineProvider = Provider<AudioEngine>(
 /// theme and onboarding state are right from the start.
 final initialSettingsProvider = Provider<Map<String, String>>((ref) => const {});
 
-final settingsProvider = NotifierProvider<SettingsController, AppSettings>(
-  SettingsController.new,
-);
+final settingsProvider = NotifierProvider<SettingsController, AppSettings>(SettingsController.new);
 
 class SettingsController extends Notifier<AppSettings> {
   @override

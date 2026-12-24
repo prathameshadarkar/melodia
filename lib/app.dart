@@ -61,16 +61,20 @@ class _MelodiaAppState extends ConsumerState<MelodiaApp> with WidgetsBindingObse
     return MaterialApp.router(
       title: 'Melodia',
       debugShowCheckedModeBanner: false,
-      theme: buildTheme(themeMode),
+      // The system "remove animations" setting counts too.
+      theme: buildTheme(
+        themeMode,
+        reduceMotion:
+            reduceMotion ||
+            WidgetsBinding.instance.platformDispatcher.accessibilityFeatures.disableAnimations,
+      ),
       routerConfig: ref.watch(routerProvider),
       builder: (context, child) {
         final media = MediaQuery.of(context);
         return MediaQuery(
           // The in-app "Reduce motion" switch works the same way as the
           // system setting: everything reads MediaQuery.disableAnimations.
-          data: media.copyWith(
-            disableAnimations: media.disableAnimations || reduceMotion,
-          ),
+          data: media.copyWith(disableAnimations: media.disableAnimations || reduceMotion),
           child: child!,
         );
       },

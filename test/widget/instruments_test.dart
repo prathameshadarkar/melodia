@@ -24,8 +24,11 @@ void main() {
     await tester.pump(const Duration(milliseconds: 50));
 
     expect(harness.engine.instrument, Instrument.pad);
-    expect(harness.engine.log.where((l) => l.startsWith('note ')), isNotEmpty,
-        reason: 'a preview phrase is scheduled');
+    expect(
+      harness.engine.log.where((l) => l.startsWith('note ')),
+      isNotEmpty,
+      reason: 'a preview phrase is scheduled',
+    );
 
     final container = ProviderScope.containerOf(tester.element(find.byType(InstrumentsScreen)));
     expect(container.read(settingsProvider).defaultInstrument, Instrument.pad);
@@ -40,7 +43,11 @@ void main() {
     await tester.pump();
 
     // The sound card sits below the three instrument cards.
-    await tester.ensureVisible(find.byType(Switch));
+    await tester.scrollUntilVisible(
+      find.byType(Switch),
+      120,
+      scrollable: find.byType(Scrollable).first,
+    );
     await tester.pump();
     await tester.tap(find.byType(Switch));
     await tester.pump();
@@ -58,7 +65,10 @@ void main() {
     final keyboard = tester.getRect(find.byType(PianoKeyboard));
     // Two fingers low on two different white keys.
     final a = await tester.startGesture(keyboard.bottomLeft + const Offset(26, -20), pointer: 1);
-    final b = await tester.startGesture(keyboard.bottomLeft + const Offset(26 + 104, -20), pointer: 2);
+    final b = await tester.startGesture(
+      keyboard.bottomLeft + const Offset(26 + 104, -20),
+      pointer: 2,
+    );
     await tester.pump();
     final ons = harness.engine.log.where((l) => l.startsWith('on ')).toList();
     expect(ons.length, 2);

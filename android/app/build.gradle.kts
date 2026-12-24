@@ -4,6 +4,13 @@ plugins {
     id("dev.flutter.flutter-gradle-plugin")
 }
 
+// `flutter test integration_test` uninstalls the app when it finishes, which
+// would delete the real app's data. Builds whose entry point is an
+// integration test therefore install as a separate app,
+// com.example.melodia.itest, and only that one is ever removed.
+val flutterTarget = (project.findProperty("target") as String?) ?: ""
+val isIntegrationTestBuild = flutterTarget.replace('\\', '/').contains("integration_test/")
+
 android {
     namespace = "com.example.melodia"
     compileSdk = 36
@@ -24,6 +31,9 @@ android {
         // Android 7.0. Every plugin in use supports it.
         minSdk = 24
         multiDexEnabled = true
+        if (isIntegrationTestBuild) {
+            applicationIdSuffix = ".itest"
+        }
         targetSdk = 36
         versionCode = flutter.versionCode
         versionName = flutter.versionName

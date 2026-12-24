@@ -1,6 +1,16 @@
 import 'package:flutter/cupertino.dart' show CupertinoPageTransitionsBuilder;
 import 'package:flutter/material.dart';
 
+// Melodia's look, in one place.
+//
+// The idea is "programme and instrument". Everything you read is set like a
+// concert programme: titles in a serif (DM Serif Display), as a printed score
+// sets the name of a piece, with tempo markings in its italic; supporting
+// text in Inter; lists as quiet rows rather than stacks of boxes. Everything
+// you play looks like the instrument: ivory keys, ebony sharps, and a strip
+// of red felt where the keys meet the case. The night-blue, violet and coral
+// of the original app stay.
+
 /// Which palette the app uses. Dark is the original Melodia look.
 enum AppThemeMode {
   dark('Dark', 'The original deep navy'),
@@ -16,6 +26,9 @@ enum AppThemeMode {
       values.firstWhere((m) => m.name == name, orElse: () => AppThemeMode.dark);
 }
 
+/// The serif used for titles.
+const String kSerif = 'DMSerifDisplay';
+
 /// Melodia's colours. Every pairing used for text is checked against WCAG AA
 /// in test/unit/theme_contrast_test.dart.
 @immutable
@@ -25,6 +38,7 @@ class MelodiaColors extends ThemeExtension<MelodiaColors> {
     required this.bg,
     required this.card,
     required this.elevated,
+    required this.inset,
     required this.outline,
     required this.text,
     required this.textSecondary,
@@ -42,8 +56,12 @@ class MelodiaColors extends ThemeExtension<MelodiaColors> {
 
   final Brightness brightness;
 
-  /// Page background, card surface and raised surface (chips, inputs).
+  /// Page background, grouped-content surface, and raised surface (chips,
+  /// menus, inputs).
   final Color bg, card, elevated;
+
+  /// A recessed well: the melody roll and the note editor sit in it.
+  final Color inset;
 
   /// Hairlines and unselected borders.
   final Color outline;
@@ -64,51 +82,64 @@ class MelodiaColors extends ThemeExtension<MelodiaColors> {
 
   bool get isDark => brightness == Brightness.dark;
 
+  /// Piano key colours. The same in every theme: they belong to the
+  /// instrument, not the interface.
+  static const ivory = Color(0xFFF4EFE5);
+  static const ivoryShade = Color(0xFFD9D2C4);
+  static const ebony = Color(0xFF17171C);
+  static const keyInk = Color(0xFF45413A);
+
+  /// The red felt strip along the back of the keys.
+  static const felt = Color(0xFFB8324F);
+
   static const dark = MelodiaColors(
     brightness: Brightness.dark,
     bg: Color(0xFF1A1A2E),
-    card: Color(0xFF16213E),
-    elevated: Color(0xFF0F3460),
-    outline: Color(0x29FFFFFF),
-    text: Color(0xFFFFFFFF),
-    textSecondary: Color(0xFFC3C9D4),
-    textMuted: Color(0xFFA3ABBA),
+    card: Color(0xFF232342),
+    elevated: Color(0xFF2F2F55),
+    inset: Color(0xFF121224),
+    outline: Color(0x24FFFFFF),
+    text: Color(0xFFF6F4FF),
+    textSecondary: Color(0xFFC6CAD8),
+    textMuted: Color(0xFFA6ACBE),
     primary: Color(0xFF675EFA),
     onPrimary: Color(0xFFFFFFFF),
-    primaryText: Color(0xFFB4AFFF),
+    primaryText: Color(0xFFB7B2FF),
     accent: Color(0xFFFF6584),
     onAccent: Color(0xFF1A1A2E),
     accentText: Color(0xFFFF8FA5),
     danger: Color(0xFFFF8A8A),
     success: Color(0xFF5FD6BE),
-    warning: Color(0xFFFFD93D),
+    warning: Color(0xFFFFD166),
   );
 
   static const midnight = MelodiaColors(
     brightness: Brightness.dark,
     bg: Color(0xFF000000),
-    card: Color(0xFF0F0F18),
-    elevated: Color(0xFF1C1C2C),
+    card: Color(0xFF111119),
+    elevated: Color(0xFF1E1E30),
+    inset: Color(0xFF09090F),
     outline: Color(0x2EFFFFFF),
-    text: Color(0xFFFFFFFF),
-    textSecondary: Color(0xFFC3C9D4),
-    textMuted: Color(0xFFA3ABBA),
+    text: Color(0xFFF6F4FF),
+    textSecondary: Color(0xFFC6CAD8),
+    textMuted: Color(0xFFA6ACBE),
     primary: Color(0xFF675EFA),
     onPrimary: Color(0xFFFFFFFF),
-    primaryText: Color(0xFFB4AFFF),
+    primaryText: Color(0xFFB7B2FF),
     accent: Color(0xFFFF6584),
     onAccent: Color(0xFF000000),
     accentText: Color(0xFFFF8FA5),
     danger: Color(0xFFFF8A8A),
     success: Color(0xFF5FD6BE),
-    warning: Color(0xFFFFD93D),
+    warning: Color(0xFFFFD166),
   );
 
   static const light = MelodiaColors(
     brightness: Brightness.light,
-    bg: Color(0xFFF6F6FB),
+    bg: Color(0xFFF7F6FB),
     card: Color(0xFFFFFFFF),
-    elevated: Color(0xFFE9E8FA),
+    elevated: Color(0xFFECEAF8),
+    inset: Color(0xFFE6E4F3),
     outline: Color(0x2915152A),
     text: Color(0xFF15152A),
     textSecondary: Color(0xFF434859),
@@ -130,20 +161,22 @@ class MelodiaColors extends ThemeExtension<MelodiaColors> {
     AppThemeMode.light => light,
   };
 
-  /// One colour per pitch class, for the melody roll.
+  /// One colour per pitch class, for notes in the melody roll and editor.
+  /// A single sweep around the wheel from violet (C), so neighbouring
+  /// pitches look related and a melody reads as a ribbon, not confetti.
   static const List<Color> noteColors = [
-    Color(0xFF8E87FF), // C
-    Color(0xFFFF6584), // C#
-    Color(0xFF43C6AC), // D
-    Color(0xFFFFD93D), // D#
-    Color(0xFFFF6B6B), // E
-    Color(0xFF4ECDC4), // F
-    Color(0xFFA29BFE), // F#
-    Color(0xFFFF7675), // G
-    Color(0xFFFDCB6E), // G#
-    Color(0xFF00B894), // A
-    Color(0xFFE17055), // A#
-    Color(0xFF74B9FF), // B
+    Color(0xFF8F87FF), // C
+    Color(0xFFB07CFF), // C#
+    Color(0xFFD877F0), // D
+    Color(0xFFF772C4), // D#
+    Color(0xFFFF7A98), // E
+    Color(0xFFFF9272), // F
+    Color(0xFFF7B955), // F#
+    Color(0xFFC9D45C), // G
+    Color(0xFF7FD98A), // G#
+    Color(0xFF52D3C2), // A
+    Color(0xFF5BBEF0), // A#
+    Color(0xFF739BFF), // B
   ];
 
   static Color noteColor(int pitch) => noteColors[pitch % 12];
@@ -167,9 +200,52 @@ extension MelodiaTheme on BuildContext {
   /// turned on Reduce motion in Melodia's settings (which sets the same flag
   /// through a MediaQuery override in app.dart).
   bool get reduceMotion => MediaQuery.disableAnimationsOf(this);
+
+  /// Serif for the name of a piece or a screen, at any size.
+  TextStyle serif(double size, {Color? color}) => TextStyle(
+    fontFamily: kSerif,
+    fontSize: size,
+    height: 1.15,
+    letterSpacing: size >= 24 ? -0.2 : 0,
+    color: color ?? colors.text,
+  );
+
+  /// Italic serif, for tempo markings and similar "written on the score"
+  /// details ("Andante").
+  TextStyle marking({double size = 15, Color? color}) => TextStyle(
+    fontFamily: kSerif,
+    fontStyle: FontStyle.italic,
+    fontSize: size,
+    height: 1.2,
+    color: color ?? colors.textSecondary,
+  );
+
+  /// Figures that don't jiggle as they change: timers, tempo, counters.
+  TextStyle numeral(double size, {FontWeight weight = FontWeight.w600, Color? color}) => TextStyle(
+    fontFamily: 'Inter',
+    fontSize: size,
+    fontWeight: weight,
+    height: 1.1,
+    color: color ?? colors.text,
+    fontFeatures: const [FontFeature.tabularFigures()],
+  );
 }
 
-ThemeData buildTheme(AppThemeMode mode) {
+/// Shows the next page at once, for people who asked for reduced motion.
+class _InstantTransitions extends PageTransitionsBuilder {
+  const _InstantTransitions();
+
+  @override
+  Widget buildTransitions<T>(
+    PageRoute<T> route,
+    BuildContext context,
+    Animation<double> animation,
+    Animation<double> secondaryAnimation,
+    Widget child,
+  ) => child;
+}
+
+ThemeData buildTheme(AppThemeMode mode, {bool reduceMotion = false}) {
   final c = MelodiaColors.of(mode);
   final base = ThemeData(
     useMaterial3: true,
@@ -198,55 +274,68 @@ ThemeData buildTheme(AppThemeMode mode) {
     extensions: [c],
   );
 
-  TextStyle style(double size, FontWeight weight, Color color, {double? height}) =>
-      TextStyle(
-        fontFamily: 'Inter',
-        fontSize: size,
-        fontWeight: weight,
-        color: color,
-        height: height,
-        letterSpacing: size >= 20 ? -0.3 : 0,
-      );
+  TextStyle sans(double size, FontWeight weight, Color color, {double? height}) => TextStyle(
+    fontFamily: 'Inter',
+    fontSize: size,
+    fontWeight: weight,
+    color: color,
+    height: height,
+    letterSpacing: size <= 12.5 ? 0.1 : 0,
+  );
 
+  TextStyle serif(double size) => TextStyle(
+    fontFamily: kSerif,
+    fontSize: size,
+    fontWeight: FontWeight.w400,
+    color: c.text,
+    height: 1.15,
+    letterSpacing: size >= 24 ? -0.2 : 0,
+  );
+
+  // A 1.2 scale from 12.5 up. Serif from titleLarge upward: screen titles and
+  // the names of pieces. Everything smaller is Inter.
   final textTheme = TextTheme(
-    displaySmall: style(32, FontWeight.w700, c.text),
-    headlineMedium: style(26, FontWeight.w700, c.text),
-    headlineSmall: style(22, FontWeight.w700, c.text),
-    titleLarge: style(20, FontWeight.w600, c.text),
-    titleMedium: style(16, FontWeight.w600, c.text),
-    titleSmall: style(14, FontWeight.w600, c.text),
-    bodyLarge: style(16, FontWeight.w400, c.text, height: 1.45),
-    bodyMedium: style(14, FontWeight.w400, c.textSecondary, height: 1.45),
-    bodySmall: style(12.5, FontWeight.w400, c.textMuted, height: 1.4),
-    labelLarge: style(14, FontWeight.w600, c.text),
-    labelMedium: style(12.5, FontWeight.w600, c.textSecondary),
-    labelSmall: style(11.5, FontWeight.w600, c.textMuted),
+    displaySmall: serif(36),
+    headlineMedium: serif(30),
+    headlineSmall: serif(25),
+    titleLarge: serif(21),
+    titleMedium: sans(16, FontWeight.w600, c.text, height: 1.3),
+    titleSmall: sans(14, FontWeight.w600, c.text, height: 1.3),
+    bodyLarge: sans(16, FontWeight.w400, c.text, height: 1.5),
+    bodyMedium: sans(14.5, FontWeight.w400, c.textSecondary, height: 1.5),
+    bodySmall: sans(13, FontWeight.w400, c.textMuted, height: 1.45),
+    labelLarge: sans(14.5, FontWeight.w600, c.text),
+    labelMedium: sans(13, FontWeight.w600, c.textSecondary),
+    labelSmall: sans(12, FontWeight.w500, c.textMuted),
   );
 
   const minTarget = Size(48, 48);
-  final buttonShape = RoundedRectangleBorder(borderRadius: BorderRadius.circular(12));
+  const pill = StadiumBorder();
 
   return base.copyWith(
     textTheme: textTheme,
     // Keep every tappable control at least 48dp, above the 44pt minimum.
     materialTapTargetSize: MaterialTapTargetSize.padded,
     visualDensity: VisualDensity.standard,
+    splashFactory: InkSparkle.splashFactory,
     appBarTheme: AppBarTheme(
       backgroundColor: c.bg,
       foregroundColor: c.text,
       elevation: 0,
       scrolledUnderElevation: 0,
       centerTitle: false,
+      titleSpacing: 4,
       titleTextStyle: textTheme.titleLarge,
     ),
     cardTheme: CardThemeData(
       color: c.card,
       elevation: 0,
       margin: EdgeInsets.zero,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
     ),
     dividerTheme: DividerThemeData(color: c.outline, thickness: 1, space: 1),
     iconTheme: IconThemeData(color: c.textSecondary),
+    // Primary actions are pills; the only circles are transport buttons.
     filledButtonTheme: FilledButtonThemeData(
       style: FilledButton.styleFrom(
         backgroundColor: c.primary,
@@ -254,8 +343,8 @@ ThemeData buildTheme(AppThemeMode mode) {
         disabledBackgroundColor: c.elevated,
         disabledForegroundColor: c.textMuted,
         minimumSize: minTarget,
-        padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
-        shape: buttonShape,
+        padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 13),
+        shape: pill,
         textStyle: textTheme.labelLarge,
       ),
     ),
@@ -263,9 +352,9 @@ ThemeData buildTheme(AppThemeMode mode) {
       style: OutlinedButton.styleFrom(
         foregroundColor: c.text,
         minimumSize: minTarget,
-        padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 12),
-        side: BorderSide(color: c.outline),
-        shape: buttonShape,
+        padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 13),
+        side: BorderSide(color: c.outline, width: 1.2),
+        shape: pill,
         textStyle: textTheme.labelLarge,
       ),
     ),
@@ -273,19 +362,20 @@ ThemeData buildTheme(AppThemeMode mode) {
       style: TextButton.styleFrom(
         foregroundColor: c.primaryText,
         minimumSize: minTarget,
+        shape: pill,
         textStyle: textTheme.labelLarge,
       ),
     ),
     iconButtonTheme: IconButtonThemeData(
-      style: IconButton.styleFrom(
-        foregroundColor: c.textSecondary,
-        minimumSize: minTarget,
-      ),
+      style: IconButton.styleFrom(foregroundColor: c.textSecondary, minimumSize: minTarget),
     ),
     floatingActionButtonTheme: FloatingActionButtonThemeData(
       backgroundColor: c.primary,
       foregroundColor: c.onPrimary,
-      elevation: 2,
+      elevation: 3,
+      highlightElevation: 3,
+      shape: pill,
+      extendedTextStyle: textTheme.labelLarge,
     ),
     chipTheme: ChipThemeData(
       backgroundColor: c.card,
@@ -297,33 +387,35 @@ ThemeData buildTheme(AppThemeMode mode) {
       checkmarkColor: c.onPrimary,
       showCheckmark: false,
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
-      shape: const StadiumBorder(),
+      shape: pill,
     ),
     inputDecorationTheme: InputDecorationTheme(
       filled: true,
       fillColor: c.card,
       hintStyle: textTheme.bodyMedium!.copyWith(color: c.textMuted),
       labelStyle: textTheme.bodyMedium,
-      contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+      contentPadding: const EdgeInsets.symmetric(horizontal: 18, vertical: 14),
       border: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(12),
-        borderSide: BorderSide(color: c.outline),
+        borderRadius: BorderRadius.circular(16),
+        borderSide: BorderSide.none,
       ),
       enabledBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(12),
-        borderSide: BorderSide(color: c.outline),
+        borderRadius: BorderRadius.circular(16),
+        borderSide: BorderSide(color: c.isDark ? Colors.transparent : c.outline),
       ),
       focusedBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(16),
         borderSide: BorderSide(color: c.primaryText, width: 2),
       ),
     ),
     sliderTheme: SliderThemeData(
       activeTrackColor: c.primary,
       inactiveTrackColor: c.elevated,
-      thumbColor: c.primary,
+      thumbColor: c.isDark ? Colors.white : c.primary,
       overlayColor: c.primary.withValues(alpha: 0.2),
-      trackHeight: 4,
+      trackHeight: 5,
+      // ignore: deprecated_member_use
+      year2023: false,
     ),
     switchTheme: SwitchThemeData(
       thumbColor: WidgetStateProperty.resolveWith(
@@ -335,42 +427,45 @@ ThemeData buildTheme(AppThemeMode mode) {
       trackOutlineColor: WidgetStateProperty.all(c.outline),
     ),
     navigationBarTheme: NavigationBarThemeData(
-      backgroundColor: c.card,
-      indicatorColor: c.primary.withValues(alpha: c.isDark ? 0.28 : 0.16),
+      backgroundColor: c.bg,
+      indicatorColor: c.primary.withValues(alpha: c.isDark ? 0.3 : 0.16),
       surfaceTintColor: Colors.transparent,
       elevation: 0,
       height: 68,
       labelTextStyle: WidgetStateProperty.resolveWith(
         (s) => textTheme.labelSmall!.copyWith(
-          color: s.contains(WidgetState.selected) ? c.primaryText : c.textMuted,
+          fontWeight: s.contains(WidgetState.selected) ? FontWeight.w700 : FontWeight.w500,
+          color: s.contains(WidgetState.selected) ? c.text : c.textMuted,
         ),
       ),
       iconTheme: WidgetStateProperty.resolveWith(
-        (s) => IconThemeData(
-          color: s.contains(WidgetState.selected) ? c.primaryText : c.textMuted,
-        ),
+        (s) => IconThemeData(color: s.contains(WidgetState.selected) ? c.text : c.textMuted),
       ),
     ),
     navigationRailTheme: NavigationRailThemeData(
-      backgroundColor: c.card,
-      indicatorColor: c.primary.withValues(alpha: c.isDark ? 0.28 : 0.16),
-      selectedIconTheme: IconThemeData(color: c.primaryText),
+      backgroundColor: c.bg,
+      indicatorColor: c.primary.withValues(alpha: c.isDark ? 0.3 : 0.16),
+      selectedIconTheme: IconThemeData(color: c.text),
       unselectedIconTheme: IconThemeData(color: c.textMuted),
-      selectedLabelTextStyle: textTheme.labelSmall!.copyWith(color: c.primaryText),
+      selectedLabelTextStyle: textTheme.labelSmall!.copyWith(
+        color: c.text,
+        fontWeight: FontWeight.w700,
+      ),
       unselectedLabelTextStyle: textTheme.labelSmall,
     ),
     tabBarTheme: TabBarThemeData(
-      labelColor: c.primaryText,
+      labelColor: c.text,
       unselectedLabelColor: c.textMuted,
-      indicatorColor: c.primaryText,
+      indicatorColor: c.accent,
+      indicatorSize: TabBarIndicatorSize.label,
       dividerColor: c.outline,
       labelStyle: textTheme.labelLarge,
-      unselectedLabelStyle: textTheme.labelLarge,
+      unselectedLabelStyle: textTheme.labelLarge!.copyWith(fontWeight: FontWeight.w500),
     ),
     dialogTheme: DialogThemeData(
       backgroundColor: c.card,
       surfaceTintColor: Colors.transparent,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
       titleTextStyle: textTheme.titleLarge,
       contentTextStyle: textTheme.bodyMedium,
     ),
@@ -380,7 +475,7 @@ ThemeData buildTheme(AppThemeMode mode) {
       showDragHandle: true,
       dragHandleColor: c.textMuted,
       shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+        borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
       ),
     ),
     snackBarTheme: SnackBarThemeData(
@@ -388,12 +483,12 @@ ThemeData buildTheme(AppThemeMode mode) {
       contentTextStyle: textTheme.bodyMedium!.copyWith(color: c.text),
       actionTextColor: c.primaryText,
       behavior: SnackBarBehavior.floating,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
     ),
     listTileTheme: ListTileThemeData(
       iconColor: c.textSecondary,
       textColor: c.text,
-      titleTextStyle: textTheme.titleSmall!.copyWith(fontSize: 15),
+      titleTextStyle: textTheme.titleSmall!.copyWith(fontSize: 15.5),
       subtitleTextStyle: textTheme.bodySmall,
       minVerticalPadding: 12,
     ),
@@ -401,7 +496,7 @@ ThemeData buildTheme(AppThemeMode mode) {
       color: c.elevated,
       surfaceTintColor: Colors.transparent,
       textStyle: textTheme.bodyMedium!.copyWith(color: c.text),
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
     ),
     progressIndicatorTheme: ProgressIndicatorThemeData(
       color: c.primaryText,
@@ -410,7 +505,7 @@ ThemeData buildTheme(AppThemeMode mode) {
     segmentedButtonTheme: SegmentedButtonThemeData(
       style: ButtonStyle(
         backgroundColor: WidgetStateProperty.resolveWith(
-          (s) => s.contains(WidgetState.selected) ? c.primary : c.card,
+          (s) => s.contains(WidgetState.selected) ? c.primary : Colors.transparent,
         ),
         foregroundColor: WidgetStateProperty.resolveWith(
           (s) => s.contains(WidgetState.selected) ? c.onPrimary : c.text,
@@ -420,11 +515,16 @@ ThemeData buildTheme(AppThemeMode mode) {
         textStyle: WidgetStatePropertyAll(textTheme.labelMedium),
       ),
     ),
-    pageTransitionsTheme: const PageTransitionsTheme(
-      builders: {
-        TargetPlatform.android: FadeForwardsPageTransitionsBuilder(),
-        TargetPlatform.iOS: CupertinoPageTransitionsBuilder(),
-      },
+    pageTransitionsTheme: PageTransitionsTheme(
+      builders: reduceMotion
+          ? const {
+              TargetPlatform.android: _InstantTransitions(),
+              TargetPlatform.iOS: _InstantTransitions(),
+            }
+          : const {
+              TargetPlatform.android: FadeForwardsPageTransitionsBuilder(),
+              TargetPlatform.iOS: CupertinoPageTransitionsBuilder(),
+            },
     ),
   );
 }

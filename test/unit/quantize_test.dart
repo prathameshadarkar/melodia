@@ -40,11 +40,15 @@ void main() {
     });
 
     test('lengths: true snaps durations and never drops below one step', () {
-      final out = quantizeNotes(const [
-        Note(pitch: 60, start: 0.07, duration: 0.31),
-        Note(pitch: 62, start: 0.52, duration: 0.04),
-        Note(pitch: 64, start: 1.0, duration: 0.8),
-      ], 0.25, lengths: true);
+      final out = quantizeNotes(
+        const [
+          Note(pitch: 60, start: 0.07, duration: 0.31),
+          Note(pitch: 62, start: 0.52, duration: 0.04),
+          Note(pitch: 64, start: 1.0, duration: 0.8),
+        ],
+        0.25,
+        lengths: true,
+      );
       expect(out.map((n) => n.duration), [0.25, 0.25, 0.75]);
     });
 
@@ -95,10 +99,7 @@ void main() {
 
     test('folds by octaves to stay inside the playable range', () {
       final out = transposeNotes(
-        const [
-          Note(pitch: 95, start: 0, duration: 1),
-          Note(pitch: 37, start: 1, duration: 1),
-        ],
+        const [Note(pitch: 95, start: 0, duration: 1), Note(pitch: 37, start: 1, duration: 1)],
         12,
         low: 36,
         high: 96,

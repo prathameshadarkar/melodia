@@ -48,3 +48,4 @@ app.*.map.json
 melodia-lib-backup-*.tgz
 melodia-phone-prefs-backup-*.xml
 MELODIA-REMAKE-PROMPT.md
+melodia-phone-db-backup-*.sqlite

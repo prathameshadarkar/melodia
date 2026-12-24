@@ -17,10 +17,8 @@ enum QuantizeGrid {
   final double beats;
   final String label;
 
-  static QuantizeGrid byName(String? name) => values.firstWhere(
-    (g) => g.name == name,
-    orElse: () => QuantizeGrid.off,
-  );
+  static QuantizeGrid byName(String? name) =>
+      values.firstWhere((g) => g.name == name, orElse: () => QuantizeGrid.off);
 }
 
 /// Snaps [value] to the nearest multiple of [grid].
@@ -74,9 +72,7 @@ List<Note> transposeNotes(
   required int low,
   required int high,
 }) {
-  return [
-    for (final n in notes) n.copyWith(pitch: _fold(n.pitch + semitones, low, high)),
-  ];
+  return [for (final n in notes) n.copyWith(pitch: _fold(n.pitch + semitones, low, high))];
 }
 
 int _fold(int pitch, int low, int high) {

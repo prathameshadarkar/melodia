@@ -34,8 +34,7 @@ String pitchSpoken(int pitch) {
 
 /// File stem of the sample for [pitch]: "Cs4". Sharps are spelled with an
 /// "s" because "#" is a URI fragment and breaks asset lookups.
-String sampleStem(int pitch) =>
-    '${kNoteNames[pitch % 12].replaceAll('#', 's')}${octaveOf(pitch)}';
+String sampleStem(int pitch) => '${kNoteNames[pitch % 12].replaceAll('#', 's')}${octaveOf(pitch)}';
 
 int clampPitch(int pitch) => pitch.clamp(kLowestPitch, kHighestPitch);
 
@@ -63,5 +62,4 @@ int? pitchFromLegacy(Object? note, Object? octave) {
 }
 
 /// Frequency in Hz, equal temperament, A4 = 440.
-double pitchFrequency(int pitch) =>
-    440.0 * math.pow(2.0, (pitch - 69) / 12.0).toDouble();
+double pitchFrequency(int pitch) => 440.0 * math.pow(2.0, (pitch - 69) / 12.0).toDouble();

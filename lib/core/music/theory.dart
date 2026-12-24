@@ -27,8 +27,7 @@ class ScaleType {
     mixolydian, majorPentatonic, minorPentatonic, blues, wholeTone,
   ];
 
-  static ScaleType byId(String? id) =>
-      all.firstWhere((s) => s.id == id, orElse: () => major);
+  static ScaleType byId(String? id) => all.firstWhere((s) => s.id == id, orElse: () => major);
 
   /// Pitch classes (0..11) of this scale on [root].
   Set<int> pitchClasses(int root) => {for (final i in intervals) (root + i) % 12};
@@ -118,8 +117,7 @@ class Chord {
       pitches = [for (final p in pitches) p - 12];
     }
     return [
-      for (final p in pitches)
-        Note(pitch: p, start: start, duration: duration, velocity: velocity),
+      for (final p in pitches) Note(pitch: p, start: start, duration: duration, velocity: velocity),
     ];
   }
 }
