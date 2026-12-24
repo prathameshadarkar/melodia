@@ -114,6 +114,11 @@ class SilentAudioEngine implements AudioEngine {
     _load.value = InstrumentLoad(instrument);
   }
 
+  /// Puts the engine in a loading or failed state, for tests of what the
+  /// screens show meanwhile.
+  @visibleForTesting
+  set loadForTest(InstrumentLoad load) => _load.value = load;
+
   @override
   int noteOn(int pitch, {int velocity = 100}) {
     log.add('on $pitch');

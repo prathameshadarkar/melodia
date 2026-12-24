@@ -66,6 +66,9 @@ class SoloudAudioEngine implements AudioEngine {
   Future<void> init() => _init ??= _doInit().catchError((Object error) {
     // Forget the failed attempt so a later call can try again.
     _init = null;
+    // Nothing is loading any more: without this the instrument would show
+    // as loading for ever.
+    _load.value = InstrumentLoad(instrument, error: '$error');
     throw error;
   });
 

@@ -16,6 +16,7 @@ import '../../core/theme/app_theme.dart';
 import '../../core/widgets/common.dart';
 import '../../core/widgets/melody_roll.dart';
 import '../../core/widgets/piano_keyboard.dart';
+import '../../core/widgets/sound_loading.dart';
 import '../../core/widgets/playback_tracker.dart';
 import '../instruments/instruments_screen.dart';
 import 'composer_controller.dart';
@@ -670,14 +671,16 @@ class _ComposerScreenState extends ConsumerState<ComposerScreen>
           const SizedBox(height: 4),
           SizedBox(
             height: height,
-            child: PianoKeyboard(
-              keyWidth: keyWidth,
-              scrollController: scroll,
-              onNoteOn: _controller.keyDown,
-              onNoteOff: _controller.keyUp,
-              highlights: _tracker.sounding,
-              scaleRoot: c.keyRoot,
-              scalePitchClasses: scale?.pitchClasses(c.keyRoot!),
+            child: SoundLoadingNotice(
+              child: PianoKeyboard(
+                keyWidth: keyWidth,
+                scrollController: scroll,
+                onNoteOn: _controller.keyDown,
+                onNoteOff: _controller.keyUp,
+                highlights: _tracker.sounding,
+                scaleRoot: c.keyRoot,
+                scalePitchClasses: scale?.pitchClasses(c.keyRoot!),
+              ),
             ),
           ),
         ],

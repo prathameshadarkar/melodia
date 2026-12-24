@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 
 import '../../core/theme/app_theme.dart';
 import '../../core/widgets/piano_keyboard.dart';
+import '../../core/widgets/sound_loading.dart';
 
 /// A playable keyboard for the bottom of a screen that shows a few octaves.
 ///
@@ -184,15 +185,17 @@ class _KeyboardDockState extends State<KeyboardDock> {
     );
   }
 
-  Widget _keyboard(double? keyWidth) => PianoKeyboard(
-    lowPitch: widget.lowPitch,
-    highPitch: widget.highPitch,
-    keyWidth: keyWidth,
-    scrollController: keyWidth == null ? null : _scroll,
-    onNoteOn: widget.onNoteOn,
-    onNoteOff: widget.onNoteOff,
-    highlights: widget.highlights,
-    scaleRoot: widget.scaleRoot,
-    scalePitchClasses: widget.scalePitchClasses,
+  Widget _keyboard(double? keyWidth) => SoundLoadingNotice(
+    child: PianoKeyboard(
+      lowPitch: widget.lowPitch,
+      highPitch: widget.highPitch,
+      keyWidth: keyWidth,
+      scrollController: keyWidth == null ? null : _scroll,
+      onNoteOn: widget.onNoteOn,
+      onNoteOff: widget.onNoteOff,
+      highlights: widget.highlights,
+      scaleRoot: widget.scaleRoot,
+      scalePitchClasses: widget.scalePitchClasses,
+    ),
   );
 }
