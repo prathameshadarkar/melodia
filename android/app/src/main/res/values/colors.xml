@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- Melodia's night blue: the app's background, used behind the launch
-         screen so starting the app doesn't flash white. -->
-    <color name="melodia_night">#1A1A2E</color>
+    <!-- Melodia's dusk indigo: the app's background (MelodiaColors.dark.bg
+         in lib/core/theme/app_theme.dart), used behind the launch screen so
+         starting the app doesn't flash another colour. Keep the two the same. -->
+    <color name="melodia_night">#292A47</color>
 </resources>

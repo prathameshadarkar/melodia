@@ -31,15 +31,23 @@ void main() {
         'secondary text on elevated': (c.textSecondary, c.elevated),
         'muted text on bg': (c.textMuted, c.bg),
         'muted text on card': (c.textMuted, c.card),
+        'muted text on elevated': (c.textMuted, c.elevated),
         'violet text on bg': (c.primaryText, c.bg),
         'violet text on card': (c.primaryText, c.card),
+        'violet text on elevated': (c.primaryText, c.elevated),
         'coral text on bg': (c.accentText, c.bg),
         'coral text on card': (c.accentText, c.card),
+        'coral text on elevated': (c.accentText, c.elevated),
         'label on violet button': (c.onPrimary, c.primary),
         'label on coral button': (c.onAccent, c.accent),
         'danger text on card': (c.danger, c.card),
         'success text on card': (c.success, c.card),
         'warning text on card': (c.warning, c.card),
+        'danger text on elevated': (c.danger, c.elevated),
+        'success text on elevated': (c.success, c.elevated),
+        'warning text on elevated': (c.warning, c.elevated),
+        'text in the recessed well': (c.text, c.inset),
+        'muted text in the recessed well': (c.textMuted, c.inset),
       };
       textPairs.forEach((name, pair) {
         test('$name ≥ 4.5:1', () {

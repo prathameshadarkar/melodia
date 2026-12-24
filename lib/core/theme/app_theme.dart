@@ -13,7 +13,7 @@ import 'package:flutter/material.dart';
 
 /// Which palette the app uses. Dark is the original Melodia look.
 enum AppThemeMode {
-  dark('Dark', 'The original deep navy'),
+  dark('Dark', 'Dusky indigo, easy on the eyes'),
   midnight('Midnight', 'True black, kind to OLED screens'),
   light('Light', 'For bright rooms');
 
@@ -92,23 +92,32 @@ class MelodiaColors extends ThemeExtension<MelodiaColors> {
   /// The red felt strip along the back of the keys.
   static const felt = Color(0xFFB8324F);
 
+  /// Ink for labels on the coral and error fills of the dark themes. It was
+  /// the original page colour; the page is lighter now, the ink is not.
+  static const _ink = Color(0xFF1A1A2E);
+
+  /// The default: a dusky indigo. Its surfaces are as light as they can be
+  /// with the brand violet still standing 3:1 off the page, and the softer
+  /// text colours are lifted to match, so they stay readable on the raised
+  /// surface too. The launch screens use [bg] (colors.xml on Android,
+  /// LaunchScreen.storyboard on iOS): change them together.
   static const dark = MelodiaColors(
     brightness: Brightness.dark,
-    bg: Color(0xFF1A1A2E),
-    card: Color(0xFF232342),
-    elevated: Color(0xFF2F2F55),
-    inset: Color(0xFF121224),
-    outline: Color(0x24FFFFFF),
+    bg: Color(0xFF292A47),
+    card: Color(0xFF34355A),
+    elevated: Color(0xFF42446F),
+    inset: Color(0xFF1F2038),
+    outline: Color(0x29FFFFFF),
     text: Color(0xFFF6F4FF),
-    textSecondary: Color(0xFFC6CAD8),
-    textMuted: Color(0xFFA6ACBE),
+    textSecondary: Color(0xFFCFD3DF),
+    textMuted: Color(0xFFB3B9CA),
     primary: Color(0xFF675EFA),
     onPrimary: Color(0xFFFFFFFF),
-    primaryText: Color(0xFFB7B2FF),
+    primaryText: Color(0xFFBDB9FF),
     accent: Color(0xFFFF6584),
-    onAccent: Color(0xFF1A1A2E),
-    accentText: Color(0xFFFF8FA5),
-    danger: Color(0xFFFF8A8A),
+    onAccent: _ink,
+    accentText: Color(0xFFFF9DB0),
+    danger: Color(0xFFFFA0A0),
     success: Color(0xFF5FD6BE),
     warning: Color(0xFFFFD166),
   );
@@ -259,7 +268,7 @@ ThemeData buildTheme(AppThemeMode mode, {bool reduceMotion = false}) {
       secondary: c.accent,
       onSecondary: c.onAccent,
       error: c.danger,
-      onError: c.isDark ? const Color(0xFF1A1A2E) : Colors.white,
+      onError: c.isDark ? MelodiaColors._ink : Colors.white,
       surface: c.card,
       onSurface: c.text,
       onSurfaceVariant: c.textSecondary,
