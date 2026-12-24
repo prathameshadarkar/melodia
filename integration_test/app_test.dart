@@ -87,11 +87,18 @@ void main() {
 
     // Play: stays in the playing state until the piece ends, then returns.
     await tester.tap(find.byTooltip('Play'));
-    await tester.pump(const Duration(milliseconds: 500));
+    await tester.pump(const Duration(milliseconds: 300));
     expect(find.byTooltip('Stop'), findsOneWidget);
-    expect(SoLoud.instance.getActiveVoiceCount(), greaterThan(0));
-    final seconds = saved.duration.inMilliseconds / 1000;
-    await tester.pump(Duration(milliseconds: (seconds * 1000).round() + 1200));
+    // The first note was recorded a little way in, so listen for the whole
+    // piece rather than at one instant.
+    var voicesWhilePlaying = 0;
+    final total = saved.duration.inMilliseconds + 1200;
+    for (var waited = 300; waited < total; waited += 100) {
+      await tester.pump(const Duration(milliseconds: 100));
+      final active = SoLoud.instance.getActiveVoiceCount();
+      if (active > voicesWhilePlaying) voicesWhilePlaying = active;
+    }
+    expect(voicesWhilePlaying, greaterThan(0), reason: 'scheduled notes reached the mixer');
     expect(find.byTooltip('Play'), findsOneWidget);
 
     // Back in the library the new draft is listed.
