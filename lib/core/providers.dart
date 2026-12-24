@@ -51,3 +51,17 @@ final transportProvider = Provider<Transport>((ref) {
   ref.onDispose(transport.dispose);
   return transport;
 });
+
+/// A sentence to show the user when the audio device could not be opened,
+/// or null while sound works. Without this, a failed start would just be a
+/// silent app.
+final audioProblemProvider = NotifierProvider<AudioProblem, String?>(AudioProblem.new);
+
+class AudioProblem extends Notifier<String?> {
+  @override
+  String? build() => null;
+
+  void report(String message) => state = message;
+
+  void clear() => state = null;
+}

@@ -63,7 +63,11 @@ class SoloudAudioEngine implements AudioEngine {
   ValueListenable<InstrumentLoad> get loadState => _load;
 
   @override
-  Future<void> init() => _init ??= _doInit();
+  Future<void> init() => _init ??= _doInit().catchError((Object error) {
+    // Forget the failed attempt so a later call can try again.
+    _init = null;
+    throw error;
+  });
 
   Future<void> _doInit() async {
     await _soloud.init(sampleRate: _sampleRate, bufferSize: _bufferSize, channels: Channels.stereo);

@@ -30,8 +30,14 @@ class _MelodiaAppState extends ConsumerState<MelodiaApp> with WidgetsBindingObse
     try {
       await engine.init();
       await engine.useInstrument(settings.defaultInstrument);
+      if (mounted) ref.read(audioProblemProvider.notifier).clear();
     } catch (e) {
       debugPrint('Melodia: audio failed to start: $e');
+      if (mounted) {
+        ref
+            .read(audioProblemProvider.notifier)
+            .report('Sound could not start, so Melodia is silent for now.');
+      }
     }
   }
 
@@ -55,6 +61,7 @@ class _MelodiaAppState extends ConsumerState<MelodiaApp> with WidgetsBindingObse
     ref.listen(settingsProvider.select((s) => s.reverb), (_, reverb) {
       ref.read(audioEngineProvider).reverb = reverb;
     });
+    final audioProblem = ref.watch(audioProblemProvider);
     final themeMode = ref.watch(settingsProvider.select((s) => s.themeMode));
     final reduceMotion = ref.watch(settingsProvider.select((s) => s.reduceMotion));
 
@@ -75,9 +82,59 @@ class _MelodiaAppState extends ConsumerState<MelodiaApp> with WidgetsBindingObse
           // The in-app "Reduce motion" switch works the same way as the
           // system setting: everything reads MediaQuery.disableAnimations.
           data: media.copyWith(disableAnimations: media.disableAnimations || reduceMotion),
-          child: child!,
+          child: audioProblem == null
+              ? child!
+              : Column(
+                  children: [
+                    _AudioProblemBar(message: audioProblem, onRetry: _startAudio),
+                    // The bar has taken the top inset.
+                    Expanded(
+                      child: MediaQuery.removePadding(
+                        context: context,
+                        removeTop: true,
+                        child: child!,
+                      ),
+                    ),
+                  ],
+                ),
         );
       },
+    );
+  }
+}
+
+/// Shown across the top of every screen while the audio device is not
+/// available, with a way to try again.
+class _AudioProblemBar extends StatelessWidget {
+  const _AudioProblemBar({required this.message, required this.onRetry});
+
+  final String message;
+  final VoidCallback onRetry;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colors;
+    return Material(
+      color: c.elevated,
+      child: SafeArea(
+        bottom: false,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(16, 4, 8, 4),
+          child: Row(
+            children: [
+              Icon(Icons.volume_off_rounded, color: c.warning, size: 20),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Semantics(
+                  liveRegion: true,
+                  child: Text(message, style: context.text.bodyMedium!.copyWith(color: c.text)),
+                ),
+              ),
+              TextButton(onPressed: onRetry, child: const Text('Try again')),
+            ],
+          ),
+        ),
+      ),
     );
   }
 }
