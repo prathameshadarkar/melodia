@@ -70,7 +70,7 @@ flutter test                     # unit and widget tests
 tool/integration_test.sh         # on a connected Android phone
 ```
 
-**Use the script for the integration test.** `flutter test integration_test` uninstalls the app when it finishes, which would delete your saved melodies. Integration-test builds therefore install as a separate app, `com.example.melodia.itest`, and the script refuses to run if the build has any other id.
+**Use the script for the integration test, never `flutter test integration_test` or `flutter drive` directly.** When a device test ends, Flutter stops the app and by default uninstalls it, and it would pick the real app, deleting your saved melodies. The script builds the test as a separate app (`com.example.melodia.itest`), checks the built APK really has that id, runs with `--no-uninstall`, and afterwards removes only the test app by name.
 
 ## Build a release
 

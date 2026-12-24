@@ -4,12 +4,13 @@ plugins {
     id("dev.flutter.flutter-gradle-plugin")
 }
 
-// `flutter test integration_test` uninstalls the app when it finishes, which
-// would delete the real app's data. Builds whose entry point is an
-// integration test therefore install as a separate app,
-// com.example.melodia.itest, and only that one is ever removed.
-val flutterTarget = (project.findProperty("target") as String?) ?: ""
-val isIntegrationTestBuild = flutterTarget.replace('\\', '/').contains("integration_test/")
+// Device integration tests must never touch the real app: Flutter stops and,
+// by default, uninstalls the app a device test ran in, which would delete
+// saved melodies. tool/integration_test.sh therefore sets the Gradle property
+// melodiaAppIdSuffix (through ORG_GRADLE_PROJECT_melodiaAppIdSuffix), which
+// makes the build install as a separate app, com.example.melodia.itest.
+// Nothing else sets it, so ordinary builds are unaffected.
+val appIdSuffix = (project.findProperty("melodiaAppIdSuffix") as String?)?.takeIf { it.isNotBlank() }
 
 android {
     namespace = "com.example.melodia"
@@ -31,8 +32,8 @@ android {
         // Android 7.0. Every plugin in use supports it.
         minSdk = 24
         multiDexEnabled = true
-        if (isIntegrationTestBuild) {
-            applicationIdSuffix = ".itest"
+        if (appIdSuffix != null) {
+            applicationIdSuffix = appIdSuffix
         }
         targetSdk = 36
         versionCode = flutter.versionCode

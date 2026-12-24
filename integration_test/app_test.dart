@@ -2,10 +2,12 @@
 // on-screen piano with the real audio engine, play it back, and check that
 // it was saved.
 //
-// Run it with tool/integration_test.sh, not by hand: Flutter uninstalls the
-// app when a device test finishes, so this test is built as a separate app
-// (com.example.melodia.itest, see android/app/build.gradle.kts) and uses an
-// in-memory database. Your real Melodia install and its data are not touched.
+// Run it with tool/integration_test.sh, never with `flutter test` directly:
+// Flutter stops and by default uninstalls the app a device test ran in,
+// which would delete the real app's data. The script builds this test as a
+// separate app (com.example.melodia.itest), runs it with --no-uninstall, and
+// removes only that test app afterwards. The test itself uses an in-memory
+// database, so it writes nothing to disk.
 import 'package:drift/native.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_soloud/flutter_soloud.dart';
