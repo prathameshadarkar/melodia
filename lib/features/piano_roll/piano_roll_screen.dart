@@ -439,23 +439,33 @@ class _PianoRollScreenState extends ConsumerState<PianoRollScreen>
     }
     final playing = state.mode == ComposerMode.playing;
     final colors = context.colors;
+    final compact = MediaQuery.sizeOf(context).height < 500;
     final clipboard = ref.watch(noteClipboardProvider);
     final scale = c.keyRoot == null ? null : ScaleType.byId(c.scale).pitchClasses(c.keyRoot!);
 
     return Scaffold(
       appBar: AppBar(
-        title: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            const Text('Edit notes'),
-            Text(
-              c.title,
-              style: context.text.bodySmall,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-            ),
-          ],
-        ),
+        // Sideways there is little height, so the bar is one line and says
+        // how many notes are selected instead of a separate line below.
+        toolbarHeight: compact ? 48 : null,
+        title: compact
+            ? Text(
+                _selection.isEmpty
+                    ? 'Edit notes'
+                    : '${_selection.length} selected of ${c.notes.length}',
+              )
+            : Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Text('Edit notes'),
+                  Text(
+                    c.title,
+                    style: context.text.bodySmall,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ],
+              ),
         actions: [
           IconButton(
             tooltip: 'Undo',
@@ -483,21 +493,22 @@ class _PianoRollScreenState extends ConsumerState<PianoRollScreen>
         child: Column(
           children: [
             _toolbar(c, clipboard.isNotEmpty),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(16, 0, 16, 6),
-              child: Align(
-                alignment: Alignment.centerLeft,
-                child: Text(
-                  _selection.isEmpty
-                      ? (_tool == _Tool.draw
-                            ? 'Tap to add a note. Drag a note to move it, or its right edge to resize.'
-                            : 'Drag a box around notes, or tap notes to select them.')
-                      : '${_selection.length} selected of ${c.notes.length}',
-                  style: context.text.bodySmall,
-                  maxLines: 2,
+            if (!compact)
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 0, 16, 6),
+                child: Align(
+                  alignment: Alignment.centerLeft,
+                  child: Text(
+                    _selection.isEmpty
+                        ? (_tool == _Tool.draw
+                              ? 'Tap to add a note. Drag a note to move it, or its right edge to resize.'
+                              : 'Drag a box around notes, or tap notes to select them.')
+                        : '${_selection.length} selected of ${c.notes.length}',
+                    style: context.text.bodySmall,
+                    maxLines: 2,
+                  ),
                 ),
               ),
-            ),
             Expanded(
               child: LayoutBuilder(
                 builder: (context, box) {

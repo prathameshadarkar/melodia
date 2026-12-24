@@ -200,33 +200,64 @@ class _ComposerScreenState extends ConsumerState<ComposerScreen>
   }
 
   Widget _landscape(ComposerState state, Composition c, BoxConstraints box) {
-    final keyboardHeight = (box.maxHeight * 0.52).clamp(130.0, 260.0);
+    final keyboardHeight = (box.maxHeight * 0.5).clamp(130.0, 260.0);
+    final recording = state.mode == ComposerMode.recording;
     return Column(
       children: [
         Row(
           children: [
             const BackButton(),
             Expanded(child: _titleButton(c)),
+            IconButton(
+              tooltip: 'Edit notes',
+              onPressed: recording ? null : _openEditor,
+              icon: const Icon(Icons.grid_on_rounded),
+            ),
             _transport(state, c, dense: true),
-            _menu(c),
+            _menu(c, compact: true),
           ],
         ),
+        // Height is scarce sideways: the melody is a strip across the full
+        // width, and tempo, instrument, key and quantize live in the menu.
         Expanded(
           child: Padding(
             padding: const EdgeInsets.symmetric(horizontal: 12),
-            child: Row(
-              children: [
-                Expanded(child: _roll(state, c, height: double.infinity)),
-                const SizedBox(width: 8),
-                SizedBox(width: 190, child: SingleChildScrollView(child: _chips(c))),
-              ],
-            ),
+            child: _roll(state, c, height: double.infinity, editButton: false),
           ),
         ),
         const SizedBox(height: 4),
         _keyboard(c, keyboardHeight, box.maxWidth),
       ],
     );
+  }
+
+  void _openEditor() {
+    _controller.stop();
+    context.push(Routes.pianoRoll(_id));
+  }
+
+  Future<void> _pickQuantize() async {
+    final current = ref.read(settingsProvider).recordQuantize;
+    final grid = await showDialog<QuantizeGrid>(
+      context: context,
+      builder: (context) => SimpleDialog(
+        title: const Text('Quantize recordings'),
+        children: [
+          for (final g in QuantizeGrid.values)
+            ListTile(
+              title: Text(g == QuantizeGrid.off ? 'No quantize' : g.label),
+              selected: g == current,
+              trailing: g == current
+                  ? const Icon(Icons.check_rounded, semanticLabel: 'Current')
+                  : null,
+              onTap: () => Navigator.pop(context, g),
+            ),
+        ],
+      ),
+    );
+    if (grid != null) {
+      ref.read(settingsProvider.notifier).update((s) => s.copyWith(recordQuantize: grid));
+    }
   }
 
   // ---- pieces -----------------------------------------------------------
@@ -271,11 +302,20 @@ class _ComposerScreenState extends ConsumerState<ComposerScreen>
     );
   }
 
-  Widget _menu(Composition c) {
+  Widget _menu(Composition c, {bool compact = false}) {
+    final quantize = ref.watch(settingsProvider).recordQuantize;
     return PopupMenuButton<String>(
       tooltip: 'More',
       onSelected: (value) {
         switch (value) {
+          case 'tempo':
+            _visit(Routes.metronome(compositionId: _id));
+          case 'instrument':
+            _pickInstrument(c);
+          case 'theory':
+            _visit(Routes.theory(compositionId: _id));
+          case 'quantize':
+            _pickQuantize();
           case 'details':
             _visit(Routes.composition(_id));
           case 'export':
@@ -287,6 +327,21 @@ class _ComposerScreenState extends ConsumerState<ComposerScreen>
         }
       },
       itemBuilder: (context) => [
+        if (compact) ...[
+          PopupMenuItem(
+            value: 'tempo',
+            child: Text('Tempo: ${tempoMarking(c.bpm)} ${c.bpm}, ${c.timeSignature}'),
+          ),
+          PopupMenuItem(value: 'instrument', child: Text('Instrument: ${c.instrument.label}')),
+          const PopupMenuItem(value: 'theory', child: Text('Chords and scales')),
+          PopupMenuItem(
+            value: 'quantize',
+            child: Text(
+              quantize == QuantizeGrid.off ? 'Quantize: off' : 'Quantize: ${quantize.label}',
+            ),
+          ),
+          const PopupMenuDivider(),
+        ],
         const PopupMenuItem(value: 'details', child: Text('Details and player')),
         const PopupMenuItem(value: 'export', child: Text('Export and share')),
         const PopupMenuItem(value: 'memos', child: Text('Voice memos')),
@@ -299,7 +354,12 @@ class _ComposerScreenState extends ConsumerState<ComposerScreen>
     );
   }
 
-  Widget _roll(ComposerState state, Composition c, {required double height}) {
+  Widget _roll(
+    ComposerState state,
+    Composition c, {
+    required double height,
+    bool editButton = true,
+  }) {
     final colors = context.colors;
     return Stack(
       children: [
@@ -314,26 +374,22 @@ class _ComposerScreenState extends ConsumerState<ComposerScreen>
           ),
         ),
         if (height.isFinite) SizedBox(height: height),
-        Positioned(
-          right: 8,
-          bottom: 8,
-          child: FilledButton.tonalIcon(
-            onPressed: state.mode == ComposerMode.recording
-                ? null
-                : () {
-                    _controller.stop();
-                    context.push(Routes.pianoRoll(_id));
-                  },
-            style: FilledButton.styleFrom(
-              backgroundColor: colors.elevated.withValues(alpha: 0.92),
-              foregroundColor: colors.text,
-              minimumSize: const Size(48, 48),
-              padding: const EdgeInsets.symmetric(horizontal: 16),
+        if (editButton)
+          Positioned(
+            right: 8,
+            bottom: 8,
+            child: FilledButton.tonalIcon(
+              onPressed: state.mode == ComposerMode.recording ? null : _openEditor,
+              style: FilledButton.styleFrom(
+                backgroundColor: colors.elevated.withValues(alpha: 0.92),
+                foregroundColor: colors.text,
+                minimumSize: const Size(48, 48),
+                padding: const EdgeInsets.symmetric(horizontal: 16),
+              ),
+              icon: const Icon(Icons.grid_on_rounded, size: 18),
+              label: const Text('Edit notes'),
             ),
-            icon: const Icon(Icons.grid_on_rounded, size: 18),
-            label: const Text('Edit notes'),
           ),
-        ),
       ],
     );
   }

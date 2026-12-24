@@ -461,7 +461,8 @@ class _PracticePlayScreenState extends ConsumerState<PracticePlayScreen>
         child: SingleChildScrollView(
           padding: EdgeInsets.symmetric(horizontal: 24, vertical: compact ? 6 : 20),
           child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 440),
+            // Sideways there is width to spare and little height.
+            constraints: BoxConstraints(maxWidth: compact ? 640 : 440),
             child: Column(mainAxisSize: MainAxisSize.min, children: children),
           ),
         ),
@@ -471,22 +472,69 @@ class _PracticePlayScreenState extends ConsumerState<PracticePlayScreen>
 
   Widget _startCard(bool compact) {
     final outside = _accompaniment.length;
-    return _panel(compact, [
-      Text(
-        'Play each note as it reaches the line.',
-        style: context.text.bodyLarge,
-        textAlign: TextAlign.center,
-      ),
-      if (outside > 0) ...[
-        const SizedBox(height: 6),
-        Text(
-          '$outside ${outside == 1 ? 'note is' : 'notes are'} outside these keys and '
-          'will be played for you. Turn the phone sideways for more keys.',
-          style: context.text.bodySmall,
-          textAlign: TextAlign.center,
+    final intro = Text(
+      'Play each note as it reaches the line.',
+      style: context.text.bodyLarge,
+      textAlign: TextAlign.center,
+    );
+    final played = outside == 0
+        ? null
+        : Text(
+            '$outside ${outside == 1 ? 'note is' : 'notes are'} outside these keys and '
+            'will be played for you.${compact ? '' : ' Turn the phone sideways for more keys.'}',
+            style: context.text.bodySmall,
+            textAlign: TextAlign.center,
+          );
+    final buttons = Row(
+      children: [
+        Expanded(
+          child: OutlinedButton.icon(
+            onPressed: () => _start(listen: true),
+            icon: const Icon(Icons.hearing_rounded),
+            label: const Text('Listen first'),
+          ),
+        ),
+        const SizedBox(width: 10),
+        Expanded(
+          child: FilledButton.icon(
+            onPressed: _targets.isEmpty ? null : () => _start(listen: false),
+            icon: const Icon(Icons.play_arrow_rounded),
+            label: const Text('Start'),
+          ),
         ),
       ],
-      SizedBox(height: compact ? 10 : 18),
+    );
+    if (compact) {
+      // One row for tempo and click, one for the buttons.
+      return _panel(compact, [
+        intro,
+        ?played,
+        const SizedBox(height: 8),
+        Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            _tempoChoice(),
+            const SizedBox(width: 20),
+            MergeSemantics(
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text('Metronome click', style: context.text.labelLarge),
+                  const SizedBox(width: 8),
+                  Switch(value: _click, onChanged: (v) => setState(() => _click = v)),
+                ],
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 8),
+        buttons,
+      ]);
+    }
+    return _panel(compact, [
+      intro,
+      if (played != null) ...[const SizedBox(height: 6), played],
+      const SizedBox(height: 18),
       _tempoChoice(),
       SwitchListTile(
         contentPadding: EdgeInsets.zero,
@@ -494,26 +542,8 @@ class _PracticePlayScreenState extends ConsumerState<PracticePlayScreen>
         value: _click,
         onChanged: (v) => setState(() => _click = v),
       ),
-      SizedBox(height: compact ? 4 : 10),
-      Row(
-        children: [
-          Expanded(
-            child: OutlinedButton.icon(
-              onPressed: () => _start(listen: true),
-              icon: const Icon(Icons.hearing_rounded),
-              label: const Text('Listen first'),
-            ),
-          ),
-          const SizedBox(width: 10),
-          Expanded(
-            child: FilledButton.icon(
-              onPressed: _targets.isEmpty ? null : () => _start(listen: false),
-              icon: const Icon(Icons.play_arrow_rounded),
-              label: const Text('Start'),
-            ),
-          ),
-        ],
-      ),
+      const SizedBox(height: 10),
+      buttons,
     ]);
   }
 
@@ -540,46 +570,69 @@ class _PracticePlayScreenState extends ConsumerState<PracticePlayScreen>
         ),
       ),
     );
-    return _panel(compact, [
-      Semantics(
-        liveRegion: true,
-        label: '$verdict. Accuracy $percent percent',
-        excludeSemantics: true,
-        child: Column(
-          children: [
-            Text(verdict, style: context.marking(size: 20)),
-            Text('$percent%', style: context.serif(compact ? 44 : 64)),
-          ],
-        ),
-      ),
-      SizedBox(height: compact ? 6 : 14),
-      Row(
+    final score = Semantics(
+      liveRegion: true,
+      label: '$verdict. Accuracy $percent percent',
+      excludeSemantics: true,
+      child: Column(
+        crossAxisAlignment: compact ? CrossAxisAlignment.start : CrossAxisAlignment.center,
         children: [
-          count('Perfect', s.perfect, Icons.done_all_rounded, colors.success),
-          count('Good', s.good, Icons.done_rounded, colors.success),
-          count('Missed', s.missed, Icons.remove_rounded, colors.textMuted),
-          count('Extra', s.extra, Icons.close_rounded, colors.danger),
+          Text(verdict, style: context.marking(size: compact ? 16 : 20)),
+          Text('$percent%', style: context.serif(compact ? 40 : 64)),
         ],
       ),
-      SizedBox(height: compact ? 8 : 18),
+    );
+    final counts = Row(
+      children: [
+        count('Perfect', s.perfect, Icons.done_all_rounded, colors.success),
+        count('Good', s.good, Icons.done_rounded, colors.success),
+        count('Missed', s.missed, Icons.remove_rounded, colors.textMuted),
+        count('Extra', s.extra, Icons.close_rounded, colors.danger),
+      ],
+    );
+    final done = OutlinedButton(
+      onPressed: () => Navigator.of(context).maybePop(),
+      child: const Text('Done'),
+    );
+    final again = FilledButton.icon(
+      onPressed: () => _start(listen: false),
+      icon: const Icon(Icons.replay_rounded),
+      label: const Text('Try again'),
+    );
+    if (compact) {
+      // Score beside the counts, then tempo and buttons on one row.
+      return _panel(compact, [
+        Row(
+          children: [
+            score,
+            const SizedBox(width: 24),
+            Expanded(child: counts),
+          ],
+        ),
+        const SizedBox(height: 8),
+        Row(
+          children: [
+            _tempoChoice(),
+            const SizedBox(width: 12),
+            Expanded(child: done),
+            const SizedBox(width: 8),
+            Expanded(child: again),
+          ],
+        ),
+      ]);
+    }
+    return _panel(compact, [
+      score,
+      const SizedBox(height: 14),
+      counts,
+      const SizedBox(height: 18),
       _tempoChoice(),
-      SizedBox(height: compact ? 8 : 14),
+      const SizedBox(height: 14),
       Row(
         children: [
-          Expanded(
-            child: OutlinedButton(
-              onPressed: () => Navigator.of(context).maybePop(),
-              child: const Text('Done'),
-            ),
-          ),
+          Expanded(child: done),
           const SizedBox(width: 10),
-          Expanded(
-            child: FilledButton.icon(
-              onPressed: () => _start(listen: false),
-              icon: const Icon(Icons.replay_rounded),
-              label: const Text('Try again'),
-            ),
-          ),
+          Expanded(child: again),
         ],
       ),
     ]);
