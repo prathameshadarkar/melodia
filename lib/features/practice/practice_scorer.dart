@@ -60,8 +60,11 @@ class PracticeScorer {
 
   /// A key went down at [beat]. Matches the nearest pending note of that
   /// pitch within the timing window.
-  Judgement press(int pitch, double beat) {
-    _presses++;
+  ///
+  /// Returns null, and counts nothing, for a press during the count-in (a
+  /// negative beat) that isn't an early hit on the first note: the player is
+  /// finding their place on the keyboard, not making a mistake.
+  Judgement? press(int pitch, double beat) {
     var best = -1;
     var bestDistance = double.infinity;
     for (var i = _firstPending; i < targets.length; i++) {
@@ -75,9 +78,12 @@ class PracticeScorer {
       }
     }
     if (best < 0) {
+      if (beat < 0) return null;
+      _presses++;
       _extra++;
       return Judgement.extra;
     }
+    _presses++;
     final result = bestDistance <= _perfect ? Judgement.perfect : Judgement.good;
     _results[best] = result;
     _skipJudged();

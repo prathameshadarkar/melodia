@@ -18,6 +18,7 @@ import '../../core/providers.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/widgets/common.dart';
 import '../../core/widgets/piano_keyboard.dart';
+import '../../core/widgets/sound_loading.dart';
 import '../explore/data/demo_feed.dart';
 import 'data/melodies.dart';
 import 'practice_scorer.dart';
@@ -256,7 +257,8 @@ class _PracticePlayScreenState extends ConsumerState<PracticePlayScreen>
     _voices[pitch] = _engine.noteOn(pitch, velocity: velocity);
     final scorer = _scorer;
     if (scorer != null && _phase == _Phase.running) {
-      _flash(scorer.press(pitch, _transport.positionBeats - _latencyBeats));
+      final judgement = scorer.press(pitch, _transport.positionBeats - _latencyBeats);
+      if (judgement != null) _flash(judgement);
     }
   }
 
@@ -333,13 +335,15 @@ class _PracticePlayScreenState extends ConsumerState<PracticePlayScreen>
                 ),
                 SizedBox(
                   height: keyboardHeight,
-                  child: PianoKeyboard(
-                    lowPitch: _range.low,
-                    highPitch: _range.high,
-                    onNoteOn: _keyDown,
-                    onNoteOff: _keyUp,
-                    highlights: _due,
-                    labelAllKeys: layout.whiteWidth >= 34,
+                  child: SoundLoadingNotice(
+                    child: PianoKeyboard(
+                      lowPitch: _range.low,
+                      highPitch: _range.high,
+                      onNoteOn: _keyDown,
+                      onNoteOff: _keyUp,
+                      highlights: _due,
+                      labelAllKeys: layout.whiteWidth >= 34,
+                    ),
                   ),
                 ),
               ],

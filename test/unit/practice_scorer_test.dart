@@ -105,4 +105,22 @@ void main() {
       expect(r.low, 60);
     });
   });
+
+  test('presses during the count-in are not mistakes', () {
+    final s = scorer(const [
+      Note(pitch: 60, start: 0, duration: 1),
+      Note(pitch: 62, start: 1, duration: 1),
+    ]);
+    // Finding the first note while the count-in runs.
+    expect(s.press(64, -3.2), isNull);
+    expect(s.press(60, -2.0), isNull, reason: 'right key, but far too early to be the note');
+    expect(s.extra, 0);
+    expect(s.presses, 0);
+    // Slightly early on the first note still counts as playing it.
+    expect(s.press(60, -0.1), isNotNull);
+    expect(s.presses, 1);
+    // Once the music has started, a wrong key is a wrong key.
+    expect(s.press(70, 0.5), Judgement.extra);
+    expect(s.extra, 1);
+  });
 }
