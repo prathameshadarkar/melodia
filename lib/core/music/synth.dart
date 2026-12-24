@@ -129,11 +129,24 @@ SynthSample _piano(int m) {
   return SynthSample(_finish(y, sr, 0.85 * gain, 0.05), sr);
 }
 
-int _tineRatio(double f0) {
-  for (final r in const [14, 7, 4, 3, 2]) {
-    if (r * f0 < 8000) return r;
+double _smoothstep(double x) {
+  final t = x.clamp(0.0, 1.0);
+  return t * t * (3 - 2 * t);
+}
+
+/// How much of each bell ratio to use at this pitch: the highest that fits,
+/// cross-faded into lower ones as the pitch rises, so neighbouring keys
+/// never differ abruptly in timbre.
+List<(int, double)> _tineWeights(double f0) {
+  final weights = <(int, double)>[];
+  var left = 1.0;
+  for (final r in const [14, 7, 4, 2]) {
+    final w = r == 2 ? left : left * _smoothstep((9000.0 - r * f0) / 3000.0);
+    if (w > 1e-6) weights.add((r, w));
+    left -= w;
+    if (left <= 1e-6) break;
   }
-  return 2;
+  return weights;
 }
 
 SynthSample _epiano(int m) {
@@ -141,41 +154,55 @@ SynthSample _epiano(int m) {
   final f0 = pitchFrequency(m);
   final dur = _lerp(m, [36, 60, 96], [3.2, 2.8, 1.8]);
   final tau = _lerp(m, [36, 60, 96], [1.9, 1.4, 0.7]);
-  final index0 = _lerp(m, [36, 60, 96], [2.2, 1.6, 0.8]);
-  final ratio = _tineRatio(f0);
+  // Low notes get a higher index, so they have enough harmonics to be heard
+  // on a phone speaker.
+  final index0 = _lerp(m, [36, 60, 96], [3.6, 2.0, 0.8]);
+  final floor = _lerp(m, [36, 60, 96], [0.4, 0.25, 0.25]);
+  final tines = _tineWeights(f0);
   final y = Float64List((dur * sr).floor());
   for (var n = 0; n < y.length; n++) {
     final t = n / sr;
     final phase = _twoPi * f0 * t;
-    final index = index0 * math.exp(-t / 0.35) + 0.25;
+    final index = index0 * math.exp(-t / 0.35) + floor;
     final body = math.sin(phase + index * math.sin(phase));
-    final tine = 0.18 * math.exp(-t / 0.12) * math.sin(ratio * phase);
-    var v = body * math.exp(-t / tau) + tine;
+    var tine = 0.0;
+    for (final (ratio, weight) in tines) {
+      tine += weight * math.sin(ratio * phase);
+    }
+    var v = body * math.exp(-t / tau) + 0.18 * math.exp(-t / 0.12) * tine;
     v *= 1 - math.exp(-t / 0.002);
     v *= 1 + 0.08 * math.sin(_twoPi * 4.8 * t);
     y[n] = v;
   }
-  final gain = _lerp(m, [36, 60, 96], [1.0, 0.9, 0.7]);
+  final gain = _lerp(m, [36, 60, 84, 96], [1.0, 0.72, 0.42, 0.42]);
   return SynthSample(_finish(y, sr, 0.85 * gain, 0.05), sr);
 }
 
-const _golden = 0.6180339887498949;
 const _padVoices = [(-9.0, 0.8), (0.0, 1.0), (9.0, 0.8)]; // (cents, gain)
+
+/// RMS over 0.1..0.9 s, before the per-pitch gain.
+const _padLevel = 0.15;
 
 SynthSample _pad(int m) {
   const sr = 22050;
   final f0 = pitchFrequency(m);
   const dur = 5.0;
-  final cutoff = _lerp(m, [36, 60, 96], [900, 1600, 3200]);
+  final cutoff = _lerp(m, [36, 60, 96], [1500, 1900, 3200]);
+  var count = 0;
+  for (var n = 1; n < 41; n++) {
+    if (n * f0 > 0.42 * sr || n * f0 > 3 * cutoff) break;
+    count = n;
+  }
   final y = Float64List((dur * sr).floor());
-  for (var v = 0; v < _padVoices.length; v++) {
-    final (cents, vgain) = _padVoices[v];
+  // The three voices start in phase, so every note begins the same way and
+  // then drifts into its slow beating.
+  for (final (cents, vgain) in _padVoices) {
     final fv = f0 * math.pow(2.0, cents / 1200.0);
-    for (var n = 1; n < 41; n++) {
+    for (var n = 1; n <= count; n++) {
       final fn = n * fv;
-      if (fn > 0.42 * sr || fn > 3 * cutoff) break;
       final amp = vgain / n / math.sqrt(1 + math.pow(fn / cutoff, 4));
-      final phase = _twoPi * ((_golden * (n * 7 + v * 13 + m * 3)) % 1.0);
+      // Schroeder phases: a low peak for the loudness.
+      final phase = math.pi * n * (n - 1) / count;
       _addPartial(y, sr, amp, fn, double.infinity, phase: phase);
     }
   }
@@ -184,6 +211,28 @@ SynthSample _pad(int m) {
     y[n] *=
         (1 - math.exp(-t / 0.06)) * math.exp(-t / 7.0) * (1 + 0.05 * math.sin(_twoPi * 0.4 * t));
   }
-  final gain = _lerp(m, [36, 60, 96], [0.9, 0.8, 0.6]);
-  return SynthSample(_finish(y, sr, 0.85 * gain, 0.6), sr);
+  // Level is set by loudness over the first second, not by peak.
+  final from = (0.1 * sr).floor(), to = (0.9 * sr).floor();
+  var sumSquares = 0.0;
+  for (var n = from; n < to; n++) {
+    sumSquares += y[n] * y[n];
+  }
+  final rms = math.sqrt(sumSquares / (to - from));
+  final gain = _lerp(m, [36, 48, 60, 84, 96], [1.5, 1.25, 1.0, 0.7, 0.55]);
+  var scale = rms > 0 ? _padLevel * gain / rms : 0.0;
+  var peak = 0.0;
+  for (final v in y) {
+    final a = v.abs() * scale;
+    if (a > peak) peak = a;
+  }
+  if (peak > 0.95) scale *= 0.95 / peak;
+  final fade = (0.6 * sr).round();
+  final out = Float32List(y.length);
+  for (var n = 0; n < y.length; n++) {
+    var v = y[n] * scale;
+    final fromEnd = y.length - 1 - n;
+    if (fromEnd < fade) v *= fromEnd / fade;
+    out[n] = v;
+  }
+  return SynthSample(out, sr);
 }

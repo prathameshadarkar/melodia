@@ -26,7 +26,6 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 OUT = os.path.join(ROOT, "assets", "sounds")
 LOW, HIGH = 36, 96  # C2..C7
 NAMES = ["C", "Cs", "D", "Ds", "E", "F", "Fs", "G", "Gs", "A", "As", "B"]
-GOLDEN = 0.6180339887498949
 
 
 def note_name(m):
@@ -97,13 +96,30 @@ def piano(m):
 
 # --------------------------------------------------------------------------
 # Electric piano: two-operator FM (1:1) whose index decays, plus a short
-# bell-like "tine" partial and a slow tremolo.
+# bell-like "tine" partial and a slow tremolo. Low notes get a higher index,
+# so they have enough harmonics to be heard on a phone speaker.
 # --------------------------------------------------------------------------
-def tine_ratio(f0):
-    for r in (14, 7, 4, 3, 2):
-        if r * f0 < 8000.0:
-            return r
-    return 2
+def smoothstep(x):
+    x = min(1.0, max(0.0, x))
+    return x * x * (3.0 - 2.0 * x)
+
+
+def tine_weights(f0):
+    """How much of each bell ratio to use at this pitch.
+
+    The highest ratio that fits is cross-faded into lower ones as the pitch
+    rises, so two neighbouring keys never differ abruptly in timbre.
+    """
+    weights = []
+    left = 1.0
+    for r in (14, 7, 4, 2):
+        w = left if r == 2 else left * smoothstep((9000.0 - r * f0) / 3000.0)
+        if w > 1e-6:
+            weights.append((r, w))
+        left -= w
+        if left <= 1e-6:
+            break
+    return weights
 
 
 def epiano(m):
@@ -112,14 +128,17 @@ def epiano(m):
     dur = lerp(m, [36, 60, 96], [3.2, 2.8, 1.8])
     t = np.arange(int(dur * sr)) / sr
     tau = lerp(m, [36, 60, 96], [1.9, 1.4, 0.7])
-    index0 = lerp(m, [36, 60, 96], [2.2, 1.6, 0.8])
-    index = index0 * np.exp(-t / 0.35) + 0.25
+    index0 = lerp(m, [36, 60, 96], [3.6, 2.0, 0.8])
+    floor = lerp(m, [36, 60, 96], [0.4, 0.25, 0.25])
+    index = index0 * np.exp(-t / 0.35) + floor
     body = np.sin(2 * np.pi * f0 * t + index * np.sin(2 * np.pi * f0 * t))
-    tine = 0.18 * np.exp(-t / 0.12) * np.sin(2 * np.pi * tine_ratio(f0) * f0 * t)
-    y = body * np.exp(-t / tau) + tine
+    tine = np.zeros_like(t)
+    for ratio, weight in tine_weights(f0):
+        tine += weight * np.sin(2 * np.pi * ratio * f0 * t)
+    y = body * np.exp(-t / tau) + 0.18 * np.exp(-t / 0.12) * tine
     y *= 1.0 - np.exp(-t / 0.002)
     y *= 1.0 + 0.08 * np.sin(2 * np.pi * 4.8 * t)
-    gain = lerp(m, [36, 60, 96], [1.0, 0.9, 0.7])
+    gain = lerp(m, [36, 60, 84, 96], [1.0, 0.72, 0.42, 0.42])
     return fade_out(0.85 * gain * y / np.max(np.abs(y)), sr, 0.05), sr
 
 
@@ -127,9 +146,15 @@ def epiano(m):
 # Synth pad: three detuned band-limited saws through a gentle low-pass, with
 # a slow attack. Rendered at 22.05 kHz: nothing above ~5 kHz survives the
 # filter, and it halves the memory the loaded samples need.
+#
+# The three voices start in phase, so every note begins the same way and then
+# drifts into its slow beating. (With unrelated phases each note started at a
+# random point of its beat cycle, and neighbouring keys differed by up to
+# 5 dB.) Level is set by loudness over the first second, not by peak.
 # --------------------------------------------------------------------------
 PAD_SR = 22050
 PAD_VOICES = ((-9.0, 0.8), (0.0, 1.0), (9.0, 0.8))  # (cents, gain)
+PAD_LEVEL = 0.15  # RMS over 0.1..0.9 s, before the per-pitch gain
 
 
 def pad(m):
@@ -137,22 +162,31 @@ def pad(m):
     f0 = freq(m)
     dur = 5.0
     t = np.arange(int(dur * sr)) / sr
-    cutoff = lerp(m, [36, 60, 96], [900.0, 1600.0, 3200.0])
+    cutoff = lerp(m, [36, 60, 96], [1500.0, 1900.0, 3200.0])
+    count = 0
+    for n in range(1, 41):
+        if n * f0 > 0.42 * sr or n * f0 > 3.0 * cutoff:
+            break
+        count = n
     y = np.zeros_like(t)
-    for v, (cents, vgain) in enumerate(PAD_VOICES):
+    for cents, vgain in PAD_VOICES:
         fv = f0 * 2.0 ** (cents / 1200.0)
-        for n in range(1, 41):
+        for n in range(1, count + 1):
             fn = n * fv
-            if fn > 0.42 * sr or fn > 3.0 * cutoff:
-                break
             amp = vgain / n / np.sqrt(1.0 + (fn / cutoff) ** 4)
-            phase = 2 * np.pi * ((GOLDEN * (n * 7 + v * 13 + m * 3)) % 1.0)
+            # Schroeder phases: a low peak for the loudness.
+            phase = np.pi * n * (n - 1) / count
             y += amp * np.sin(2 * np.pi * fn * t + phase)
     y *= 1.0 - np.exp(-t / 0.06)
     y *= np.exp(-t / 7.0)
     y *= 1.0 + 0.05 * np.sin(2 * np.pi * 0.4 * t)
-    gain = lerp(m, [36, 60, 96], [0.9, 0.8, 0.6])
-    return fade_out(0.85 * gain * y / np.max(np.abs(y)), sr, 0.6), sr
+    rms = np.sqrt(np.mean(y[int(0.1 * sr):int(0.9 * sr)] ** 2))
+    gain = lerp(m, [36, 48, 60, 84, 96], [1.5, 1.25, 1.0, 0.7, 0.55])
+    y *= PAD_LEVEL * gain / rms
+    peak = np.max(np.abs(y))
+    if peak > 0.95:
+        y *= 0.95 / peak
+    return fade_out(y, sr, 0.6), sr
 
 
 INSTRUMENTS = {"piano": piano, "epiano": epiano, "pad": pad}
@@ -227,7 +261,9 @@ def verify():
                 bad += 1
                 continue
             y, sr = decode(path)
-            seg = y[int(0.1 * sr):int(0.1 * sr) + 32768]
+            # Measured half a second in, once the attack has settled (the
+            # electric piano's timbre is still changing quickly before that).
+            seg = y[int(0.5 * sr):int(0.5 * sr) + 32768]
             spec = np.abs(np.fft.rfft(seg * np.hanning(len(seg)), n=1 << 18))
             hz = np.fft.rfftfreq(1 << 18, 1.0 / sr)
             f0 = freq(m)
@@ -244,7 +280,7 @@ def verify():
             # The pad's three voices sit 9 cents apart by design, so its
             # spectral peak wanders as they beat; this only catches wrong notes.
             limit = 25.0 if name == "pad" else 4.0
-            if abs(cents) > limit or rms < 0.03 or peak >= 0.999:
+            if abs(cents) > limit or rms < 0.02 or peak >= 0.999:
                 print(f"BAD {name}/{note_name(m)}: {cents:+.1f} cents, rms {rms:.3f}, peak {peak:.3f}")
                 bad += 1
         print(f"{name}: worst pitch error {worst_cents:.1f} cents, min RMS {min_rms:.3f}, "
