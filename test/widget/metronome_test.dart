@@ -268,7 +268,7 @@ void main() {
     await disposeTree(tester, harness);
   });
 
-  testWidgets('fits a phone on its side in the light theme, twelve beats and all', (tester) async {
+  testWidgets('fits a phone on its side in the dark theme, twelve beats and all', (tester) async {
     usePhoneScreen(tester, size: const Size(760, 360));
     final harness = TestHarness(settings: const AppSettings(onboarded: true, reduceMotion: true));
     await tester.pumpWidget(
@@ -277,7 +277,7 @@ void main() {
           data: MediaQueryData(size: Size(760, 360), disableAnimations: true),
           child: MetronomeScreen(),
         ),
-        theme: AppThemeMode.light,
+        theme: AppThemeMode.dark,
       ),
     );
     await tester.pump();

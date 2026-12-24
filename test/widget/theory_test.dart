@@ -418,11 +418,11 @@ void main() {
     await disposeTree(tester, harness);
   });
 
-  testWidgets('fits a phone on its side, a tablet, and the light theme', (tester) async {
+  testWidgets('fits a phone on its side, a tablet, and the dark theme', (tester) async {
     for (final size in const [Size(760, 360), Size(1280, 800), Size(360, 760)]) {
       usePhoneScreen(tester, size: size);
       final harness = TestHarness();
-      await tester.pumpWidget(harness.wrap(const TheoryScreen(), theme: AppThemeMode.light));
+      await tester.pumpWidget(harness.wrap(const TheoryScreen(), theme: AppThemeMode.dark));
       await tester.pump();
       await tester.pump();
       expect(tester.takeException(), isNull, reason: 'at $size');

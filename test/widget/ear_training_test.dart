@@ -373,7 +373,7 @@ void main() {
     await disposeTree(tester, harness);
   });
 
-  testWidgets('fits a phone on its side, a tablet, and the light theme', (tester) async {
+  testWidgets('fits a phone on its side, a tablet, and the dark theme', (tester) async {
     for (final size in const [Size(760, 360), Size(1280, 800), Size(360, 760)]) {
       usePhoneScreen(tester, size: size);
       final harness = TestHarness(
@@ -382,7 +382,7 @@ void main() {
       final mirror = twin(SkillLevel.advanced);
       final interval = mirror.next(EarMode.intervals);
 
-      await tester.pumpWidget(app(harness, theme: AppThemeMode.light));
+      await tester.pumpWidget(app(harness, theme: AppThemeMode.dark));
       await tester.pump();
       expect(tester.takeException(), isNull, reason: 'intervals at $size');
       await scrollAndTap(tester, find.text('Play'));

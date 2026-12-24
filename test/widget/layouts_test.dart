@@ -162,13 +162,13 @@ void main() {
       });
     }
 
-    testWidgets('${screen.key} lays out with large text, in the light theme', (tester) async {
+    testWidgets('${screen.key} lays out with large text, in the dark theme', (tester) async {
       final harness = await open(
         tester,
         screen.value,
         const Size(360, 760),
         textScale: 1.3,
-        theme: AppThemeMode.light,
+        theme: AppThemeMode.dark,
       );
       expect(tester.takeException(), isNull);
       await disposeTree(tester, harness);
