@@ -1,138 +1,56 @@
-// lib/main.dart
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:provider/provider.dart';
-import 'utils/theme.dart';
-import 'providers/composition_provider.dart';
-import 'screens/home_screen.dart';
-import 'screens/explore_screen.dart';
-import 'screens/profile_screen.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
-void main() async {
+import 'app.dart';
+import 'core/audio/audio_engine.dart';
+import 'core/audio/soloud_engine.dart';
+import 'core/db/database.dart';
+import 'core/db/legacy_migration.dart';
+import 'core/providers.dart';
+
+Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  _registerLicenses();
+  runApp(await bootstrap());
+}
 
-  // Lock to portrait mode on phones
-  await SystemChrome.setPreferredOrientations([
-    DeviceOrientation.portraitUp,
-    DeviceOrientation.landscapeLeft,
-    DeviceOrientation.landscapeRight,
-  ]);
+/// Opens the database, imports data from the original app, reads settings,
+/// and returns the app wrapped with its real dependencies.
+///
+/// Integration tests pass their own [database] and [engine].
+Future<Widget> bootstrap({AppDatabase? database, AudioEngine? engine}) async {
+  final db = database ?? AppDatabase.onDevice();
+  try {
+    final prefs = await SharedPreferences.getInstance();
+    final result = await migrateLegacyCompositions(db: db, prefs: prefs);
+    if (result.ran) {
+      debugPrint(
+        'Melodia: imported ${result.imported} composition(s) from the '
+        'original app (${result.skipped} unreadable).',
+      );
+    }
+  } catch (e) {
+    // Never block startup on the import; it runs again next launch.
+    debugPrint('Melodia: legacy import failed: $e');
+  }
+  final settings = await db.readAllSettings();
 
-  SystemChrome.setSystemUIOverlayStyle(const SystemUiOverlayStyle(
-    statusBarColor: Colors.transparent,
-    statusBarIconBrightness: Brightness.light,
-  ));
-
-  runApp(
-    MultiProvider(
-      providers: [
-        ChangeNotifierProvider(create: (_) => CompositionProvider()),
-        ChangeNotifierProvider(create: (_) => PlaybackProvider()),
-      ],
-      child: const MelodiaApp(),
-    ),
+  return ProviderScope(
+    overrides: [
+      databaseProvider.overrideWithValue(db),
+      audioEngineProvider.overrideWithValue(engine ?? SoloudAudioEngine()),
+      initialSettingsProvider.overrideWithValue(settings),
+    ],
+    child: const MelodiaApp(),
   );
 }
 
-class MelodiaApp extends StatelessWidget {
-  const MelodiaApp({super.key});
-
-  @override
-  Widget build(BuildContext context) {
-    return MaterialApp(
-      title: 'Melodia',
-      debugShowCheckedModeBanner: false,
-      theme: MelodiaTheme.darkTheme,
-      home: const MainShell(),
-    );
-  }
-}
-
-class MainShell extends StatefulWidget {
-  const MainShell({super.key});
-
-  @override
-  State<MainShell> createState() => _MainShellState();
-}
-
-class _MainShellState extends State<MainShell> {
-  int _currentIndex = 0;
-
-  static const _screens = [
-    HomeScreen(),
-    ExploreScreen(),
-    ProfileScreen(),
-  ];
-
-  @override
-  Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: MelodiaTheme.surface,
-      body: IndexedStack(
-        index: _currentIndex,
-        children: _screens,
-      ),
-      bottomNavigationBar: _buildNavBar(),
-    );
-  }
-
-  Widget _buildNavBar() {
-    return Container(
-      decoration: BoxDecoration(
-        color: MelodiaTheme.surfaceCard,
-        border: Border(top: BorderSide(color: Colors.white.withValues(alpha: 0.06))),
-        boxShadow: [
-          BoxShadow(color: Colors.black.withValues(alpha: 0.3), blurRadius: 20, offset: const Offset(0, -4)),
-        ],
-      ),
-      child: SafeArea(
-        child: SizedBox(
-          height: 60,
-          child: Row(
-            mainAxisAlignment: MainAxisAlignment.spaceAround,
-            children: [
-              _navItem(0, Icons.library_music_rounded, Icons.library_music_outlined, 'Library'),
-              _navItem(1, Icons.explore_rounded, Icons.explore_outlined, 'Explore'),
-              _navItem(2, Icons.person_rounded, Icons.person_outline_rounded, 'Profile'),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-
-  Widget _navItem(int index, IconData activeIcon, IconData inactiveIcon, String label) {
-    final isSelected = _currentIndex == index;
-    return GestureDetector(
-      onTap: () => setState(() => _currentIndex = index),
-      behavior: HitTestBehavior.opaque,
-      child: SizedBox(
-        width: 80,
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            AnimatedSwitcher(
-              duration: const Duration(milliseconds: 200),
-              child: Icon(
-                isSelected ? activeIcon : inactiveIcon,
-                key: ValueKey(isSelected),
-                color: isSelected ? MelodiaTheme.primary : MelodiaTheme.textMuted,
-                size: 24,
-              ),
-            ),
-            const SizedBox(height: 3),
-            AnimatedDefaultTextStyle(
-              duration: const Duration(milliseconds: 200),
-              style: TextStyle(
-                color: isSelected ? MelodiaTheme.primary : MelodiaTheme.textMuted,
-                fontSize: 11,
-                fontWeight: isSelected ? FontWeight.w600 : FontWeight.normal,
-              ),
-              child: Text(label),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
+void _registerLicenses() {
+  LicenseRegistry.addLicense(() async* {
+    final ofl = await rootBundle.loadString('assets/fonts/OFL.txt');
+    yield LicenseEntryWithLineBreaks(['Inter (font)'], ofl);
+  });
 }

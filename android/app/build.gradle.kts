@@ -10,16 +10,20 @@ android {
     ndkVersion = flutter.ndkVersion
 
     compileOptions {
+        // flutter_local_notifications needs core library desugaring.
+        isCoreLibraryDesugaringEnabled = true
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
     }
 
     defaultConfig {
-        // TODO: Specify your own unique Application ID (https://developer.android.com/studio/build/application-id.html).
+        // Kept as com.example.melodia so installs upgrade the original app in
+        // place and its saved compositions can be migrated. Change it (and
+        // accept a fresh install) before publishing to a store.
         applicationId = "com.example.melodia"
-        // You can update the following values to match your application needs.
-        // For more information, see: https://flutter.dev/to/review-gradle-config.
-        minSdk = flutter.minSdkVersion
+        // Android 7.0. Every plugin in use supports it.
+        minSdk = 24
+        multiDexEnabled = true
         targetSdk = 36
         versionCode = flutter.versionCode
         versionName = flutter.versionName
@@ -27,8 +31,9 @@ android {
 
     buildTypes {
         release {
-            // TODO: Add your own signing config for the release build.
-            // Signing with the debug keys for now, so `flutter run --release` works.
+            // Signed with the debug keys so `flutter run --release` and
+            // `flutter build apk` work out of the box. Add a real signing
+            // config before publishing.
             signingConfig = signingConfigs.getByName("debug")
         }
     }
@@ -42,4 +47,8 @@ kotlin {
 
 flutter {
     source = "../.."
+}
+
+dependencies {
+    coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.1.4")
 }
