@@ -4,6 +4,7 @@ import 'dart:io';
 import '../../core/models/composition.dart';
 import '../../core/music/instrument.dart';
 import '../../core/music/note.dart';
+import '../../core/music/pitch.dart';
 
 /// Share links carry a whole composition inside the link itself, so no
 /// server is needed: `melodia://app/import?d=<data>`, where the data is the
@@ -66,7 +67,16 @@ abstract final class ShareLink {
         final v = item.length > 3 ? item[3] : 100;
         if (p is! int || s is! int || d is! int || v is! int) continue;
         if (p < 0 || p > 127 || s < 0 || d <= 0) continue;
-        notes.add(Note(pitch: p, start: s / 1000, duration: d / 1000, velocity: v.clamp(1, 127)));
+        notes.add(
+          Note(
+            // A link made elsewhere may hold notes the samples don't cover;
+            // an octave away they can still be heard and edited.
+            pitch: foldPitch(p),
+            start: s / 1000,
+            duration: d / 1000,
+            velocity: v.clamp(1, 127),
+          ),
+        );
       }
       final at = now ?? DateTime.now();
       int number(Object? v, int fallback, int min, int max) =>

@@ -7,7 +7,7 @@ A piano studio for your phone: compose, practise and keep your melodies. Built w
 | Area | Screens |
 | --- | --- |
 | Create | **Composer studio** (multi-touch scrolling piano, record with count-in, play, undo and redo), **Piano-roll editor** (tap to add, drag to move or resize, pinch to zoom, box select, copy and paste, transpose, quantize), **Instruments and sound** (piano, electric piano, synth pad, volume, reverb) |
-| Library | **Library** (drafts, published, collections; filter, sort, swipe actions), **Composition page** (seekable player, details, duplicate), **Export and share** (MIDI, WAV, share links), **Voice memos**, **Search**, **Comments** |
+| Library | **Library** (drafts, published, collections; filter, sort, swipe actions, MIDI file import), **Composition page** (seekable player, details, duplicate), **Export and share** (MIDI, WAV, share links), **Voice memos**, **Search**, **Comments** |
 | Practice | **Practice mode** (falling notes with an accuracy score, for your pieces and nine public-domain melodies), **Ear training** (intervals and notes, with streaks), **Chords and scales**, **Metronome and tempo** (tap tempo, time signatures, accent on beat 1) |
 | You | **Onboarding**, **Explore** (sample posts, labelled as demo content), **Profile**, **Stats and streaks**, **Settings** (themes, latency calibration, defaults, practice reminders, JSON backup) |
 
@@ -25,7 +25,7 @@ lib/
   main.dart, app.dart
   core/
     audio/      engine interface, SoLoud engine, transport
-    music/      notes, sequencer, take recorder, quantize, MIDI writer,
+    music/      notes, sequencer, take recorder, quantize, MIDI writer and reader,
                 WAV renderer, synth, scales and chords
     db/         drift tables, legacy import
     data/       repositories

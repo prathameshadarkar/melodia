@@ -38,6 +38,19 @@ String sampleStem(int pitch) => '${kNoteNames[pitch % 12].replaceAll('#', 's')}$
 
 int clampPitch(int pitch) => pitch.clamp(kLowestPitch, kHighestPitch);
 
+/// Moves [pitch] by whole octaves into the range the samples cover, so a
+/// note from outside (a MIDI file, a shared link) keeps its note name and
+/// stays audible and editable.
+int foldPitch(int pitch) {
+  while (pitch > kHighestPitch) {
+    pitch -= 12;
+  }
+  while (pitch < kLowestPitch) {
+    pitch += 12;
+  }
+  return pitch;
+}
+
 /// Converts the old app's note spelling ("C#" + octave 4) to a MIDI number.
 /// Accepts flats and lower case too. Returns null for anything unreadable.
 int? pitchFromLegacy(Object? note, Object? octave) {

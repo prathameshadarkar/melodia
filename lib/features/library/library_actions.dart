@@ -6,9 +6,11 @@ import '../../core/data/activity_repositories.dart';
 import '../../core/data/composition_repository.dart';
 import '../../core/db/database.dart';
 import '../../core/models/composition.dart';
+import '../../core/music/midi_reader.dart';
 import '../../core/providers.dart';
 import '../../core/router/routes.dart';
 import '../../core/widgets/common.dart';
+import '../export/midi_import.dart';
 
 /// Things you can do to a composition from a list or its page. Each one
 /// tells the user what happened and, where it makes sense, offers Undo.
@@ -31,6 +33,30 @@ class LibraryActions {
       collectionId: collectionId,
     );
     router.push(Routes.composer(created.id));
+  }
+
+  /// Lets the user choose a MIDI file and opens it as a preview, from which
+  /// it can be heard and saved. Says why if the file can't be used.
+  Future<void> importMidi() async {
+    final router = GoRouter.of(context);
+    try {
+      final picked = await ref.read(midiFilePickerProvider).pick();
+      if (picked == null) return;
+      final midi = readMidiFile(picked.bytes);
+      if (midi.notes.isEmpty) {
+        throw FormatException(
+          midi.drumNotesSkipped > 0
+              ? 'That MIDI file has only drums, which Melodia has no sounds for.'
+              : 'That MIDI file has no notes in it.',
+        );
+      }
+      router.push(Routes.import, extra: fileImportFromMidi(midi, fileName: picked.name));
+    } on FormatException catch (e) {
+      if (context.mounted) showSnack(context, e.message);
+    } catch (e) {
+      debugPrint('Melodia: MIDI import failed: $e');
+      if (context.mounted) showSnack(context, 'That file could not be opened.');
+    }
   }
 
   Future<void> duplicate(Composition c) async {

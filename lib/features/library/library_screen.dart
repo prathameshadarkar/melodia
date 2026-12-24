@@ -60,6 +60,9 @@ class LibraryScreen extends ConsumerStatefulWidget {
   ConsumerState<LibraryScreen> createState() => _LibraryScreenState();
 }
 
+/// The menu choice that isn't a sort order.
+const String _importMidi = 'import-midi';
+
 class _LibraryScreenState extends ConsumerState<LibraryScreen> {
   final _filter = TextEditingController();
   LibrarySort _sort = LibrarySort.recent;
@@ -117,14 +120,33 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
                       onPressed: () => context.push(Routes.memos()),
                       icon: const Icon(Icons.mic_none_rounded),
                     ),
-                    PopupMenuButton<LibrarySort>(
-                      tooltip: 'Sort',
-                      icon: const Icon(Icons.sort_rounded),
-                      initialValue: _sort,
-                      onSelected: (s) => setState(() => _sort = s),
+                    PopupMenuButton<Object>(
+                      tooltip: 'Sort and import',
+                      icon: const Icon(Icons.more_vert_rounded),
+                      onSelected: (choice) {
+                        if (choice is LibrarySort) {
+                          setState(() => _sort = choice);
+                        } else {
+                          LibraryActions(ref, context).importMidi();
+                        }
+                      },
                       itemBuilder: (context) => [
+                        const PopupMenuItem(
+                          value: _importMidi,
+                          child: ListTile(
+                            contentPadding: EdgeInsets.zero,
+                            leading: Icon(Icons.file_open_outlined),
+                            title: Text('Import a MIDI file'),
+                          ),
+                        ),
+                        const PopupMenuDivider(),
+                        PopupMenuItem(
+                          enabled: false,
+                          height: 36,
+                          child: Text('Sort by', style: context.text.labelMedium),
+                        ),
                         for (final s in LibrarySort.values)
-                          PopupMenuItem(value: s, child: Text(s.label)),
+                          CheckedPopupMenuItem(value: s, checked: s == _sort, child: Text(s.label)),
                       ],
                     ),
                   ],

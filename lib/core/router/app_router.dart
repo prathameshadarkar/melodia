@@ -8,6 +8,7 @@ import '../../features/ear_training/ear_training_screen.dart';
 import '../../features/explore/explore_screen.dart';
 import '../../features/export/export_screen.dart';
 import '../../features/export/import_screen.dart';
+import '../../features/export/midi_import.dart';
 import '../../features/instruments/instruments_screen.dart';
 import '../../features/library/library_screen.dart';
 import '../../features/metronome/metronome_screen.dart';
@@ -152,7 +153,11 @@ final routerProvider = Provider<GoRouter>((ref) {
       ),
       GoRoute(
         path: Routes.import,
-        builder: (context, state) => ImportScreen(data: state.uri.queryParameters['d']),
+        builder: (context, state) => switch (state.extra) {
+          // A MIDI file chosen in the library.
+          final FileImport file => ImportScreen.file(file: file),
+          _ => ImportScreen(data: state.uri.queryParameters['d']),
+        },
       ),
     ],
   );

@@ -10,15 +10,23 @@ import '../../core/theme/app_theme.dart';
 import '../../core/widgets/common.dart';
 import '../../core/widgets/melody_roll.dart';
 import '../library/composition_card.dart';
+import 'midi_import.dart';
 import 'share_link.dart';
 
-/// Opened by a `melodia://app/import?d=…` link: shows the shared piece, lets
-/// you hear it, and saves a copy to your library if you want it.
+/// Shows a piece that came from outside (a `melodia://app/import?d=…` link,
+/// or a MIDI file chosen in the library), lets you hear it, and saves a copy
+/// to your library if you want it.
 class ImportScreen extends ConsumerStatefulWidget {
-  const ImportScreen({super.key, required this.data});
+  const ImportScreen({super.key, required this.data}) : file = null;
+
+  /// For a piece read from a file.
+  const ImportScreen.file({super.key, required FileImport this.file}) : data = null;
 
   /// The link's `d` parameter.
   final String? data;
+
+  /// The piece read from a file, with what was changed to fit.
+  final FileImport? file;
 
   @override
   ConsumerState<ImportScreen> createState() => _ImportScreenState();
@@ -26,7 +34,7 @@ class ImportScreen extends ConsumerStatefulWidget {
 
 class _ImportScreenState extends ConsumerState<ImportScreen> {
   static const _playId = 'shared-link';
-  late final Composition? _piece = ShareLink.decode(widget.data);
+  late final Composition? _piece = widget.file?.piece ?? ShareLink.decode(widget.data);
   bool _saving = false;
 
   void _close() {
@@ -63,7 +71,7 @@ class _ImportScreenState extends ConsumerState<ImportScreen> {
             onPressed: _close,
             icon: const Icon(Icons.close_rounded),
           ),
-          title: const Text('Shared with you'),
+          title: Text(widget.file == null ? 'Shared with you' : 'From a MIDI file'),
         ),
         body: piece == null
             ? EmptyState(
@@ -145,11 +153,23 @@ class _ImportScreenState extends ConsumerState<ImportScreen> {
                         },
                       ),
                       const SizedBox(height: 16),
-                      Text(
-                        'The piece came inside the link itself. Nothing was '
-                        'downloaded, and saving keeps a copy on this phone only.',
-                        style: context.text.bodySmall,
-                      ),
+                      if (widget.file case final file?) ...[
+                        for (final remark in file.remarks)
+                          Padding(
+                            padding: const EdgeInsets.only(bottom: 8),
+                            child: Text(remark, style: context.text.bodyMedium),
+                          ),
+                        Text(
+                          'Saving adds a copy to your library. The file itself is '
+                          'not changed.',
+                          style: context.text.bodySmall,
+                        ),
+                      ] else
+                        Text(
+                          'The piece came inside the link itself. Nothing was '
+                          'downloaded, and saving keeps a copy on this phone only.',
+                          style: context.text.bodySmall,
+                        ),
                     ],
                   ),
                 ),
