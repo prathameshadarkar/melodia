@@ -436,9 +436,11 @@ class _AnswerGrid extends StatelessWidget {
       builder: (context, constraints) {
         const gap = 10.0;
         final width = constraints.maxWidth;
-        final columns = width >= 560
+        // Wide enough that an interval name plus its tick or cross always
+        // fits: two columns on phones, more only on wide screens.
+        final columns = width >= 760
             ? 4
-            : width >= 400
+            : width >= 540
             ? 3
             : 2;
         final cell = (width - gap * (columns - 1)) / columns;
@@ -470,6 +472,7 @@ class _AnswerGrid extends StatelessWidget {
                         style: OutlinedButton.styleFrom(
                           disabledForegroundColor: c.text,
                           side: BorderSide(color: color, width: 2),
+                          padding: const EdgeInsets.symmetric(horizontal: 12),
                         ),
                         icon: Icon(
                           right ? Icons.check_circle_rounded : Icons.cancel_rounded,
