@@ -46,6 +46,7 @@ class MelodiaColors extends ThemeExtension<MelodiaColors> {
     required this.primary,
     required this.onPrimary,
     required this.primaryText,
+    required this.primaryMark,
     required this.accent,
     required this.onAccent,
     required this.accentText,
@@ -74,6 +75,11 @@ class MelodiaColors extends ThemeExtension<MelodiaColors> {
 
   /// Brand violet tuned to be readable as text or icons on [bg] and [card].
   final Color primaryText;
+
+  /// Brand violet for a mark that carries meaning with no label on it: the
+  /// played part of a seek bar, a bar in a chart, the edge of a done-day
+  /// disc. Stands 3:1 off [bg], [card] and [elevated].
+  final Color primaryMark;
 
   /// Coral accent as a fill, what goes on it, and its readable-text variant.
   final Color accent, onAccent, accentText;
@@ -114,6 +120,7 @@ class MelodiaColors extends ThemeExtension<MelodiaColors> {
     primary: Color(0xFF675EFA),
     onPrimary: Color(0xFFFFFFFF),
     primaryText: Color(0xFFBDB9FF),
+    primaryMark: Color(0xFF958DFF),
     accent: Color(0xFFFF6584),
     onAccent: _ink,
     accentText: Color(0xFFFF9DB0),
@@ -135,6 +142,7 @@ class MelodiaColors extends ThemeExtension<MelodiaColors> {
     primary: Color(0xFF675EFA),
     onPrimary: Color(0xFFFFFFFF),
     primaryText: Color(0xFFB7B2FF),
+    primaryMark: Color(0xFF675EFA),
     accent: Color(0xFFFF6584),
     onAccent: Color(0xFF000000),
     accentText: Color(0xFFFF8FA5),
@@ -156,6 +164,7 @@ class MelodiaColors extends ThemeExtension<MelodiaColors> {
     primary: Color(0xFF5B52E8),
     onPrimary: Color(0xFFFFFFFF),
     primaryText: Color(0xFF4238C9),
+    primaryMark: Color(0xFF5B52E8),
     accent: Color(0xFFC92A5E),
     onAccent: Color(0xFFFFFFFF),
     accentText: Color(0xFFB3204F),
@@ -418,7 +427,7 @@ ThemeData buildTheme(AppThemeMode mode, {bool reduceMotion = false}) {
       ),
     ),
     sliderTheme: SliderThemeData(
-      activeTrackColor: c.primary,
+      activeTrackColor: c.primaryMark,
       inactiveTrackColor: c.elevated,
       thumbColor: c.isDark ? Colors.white : c.primary,
       overlayColor: c.primary.withValues(alpha: 0.2),

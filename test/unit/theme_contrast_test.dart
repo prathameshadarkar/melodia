@@ -59,6 +59,18 @@ void main() {
       test('violet fill against the page ≥ 3:1', () {
         expect(contrast(c.primary, c.bg), greaterThanOrEqualTo(3));
       });
+
+      // A mark with no label on it has to show on whatever it sits on.
+      for (final (name, surface) in [
+        ('the page', c.bg),
+        ('a card', c.card),
+        ('a raised surface', c.elevated),
+        ('the recessed well', c.inset),
+      ]) {
+        test('violet mark against $name ≥ 3:1', () {
+          expect(contrast(c.primaryMark, surface), greaterThanOrEqualTo(3));
+        });
+      }
     });
   }
 

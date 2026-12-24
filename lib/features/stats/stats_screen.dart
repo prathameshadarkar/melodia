@@ -411,7 +411,7 @@ class _Bar extends StatelessWidget {
               width: 22,
               height: height,
               decoration: BoxDecoration(
-                color: c.primary,
+                color: c.primaryMark,
                 borderRadius: const BorderRadius.vertical(top: Radius.circular(4)),
               ),
             ),
@@ -600,7 +600,13 @@ class _DayMark extends StatelessWidget {
         width: size * 0.78,
         height: size * 0.78,
         alignment: Alignment.center,
-        decoration: BoxDecoration(shape: BoxShape.circle, color: practised ? c.primary : null),
+        // The lighter edge keeps the disc distinct on a card, where the
+        // fill alone is close to the surface.
+        decoration: BoxDecoration(
+          shape: BoxShape.circle,
+          color: practised ? c.primary : null,
+          border: practised ? Border.all(color: c.primaryMark, width: 1.5) : null,
+        ),
         child: child,
       ),
     );
