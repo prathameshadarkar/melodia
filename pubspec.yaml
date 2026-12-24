@@ -1,0 +1,47 @@
+name: melodia
+description: A music creation, composition, and sharing app built with Flutter.
+publish_to: 'none'
+version: 1.0.0+1
+
+environment:
+  sdk: '>=3.0.0 <4.0.0'
+
+dependencies:
+  flutter:
+    sdk: flutter
+
+  # Audio
+  audioplayers: ^6.8.0
+  flutter_sound: ^9.2.13
+
+  # State Management
+  provider: ^6.1.1
+
+  # UI
+  google_fonts: ^8.1.0
+  flutter_animate: ^4.3.0
+  animated_text_kit: ^4.2.2
+  lottie: ^3.0.0
+
+  # Storage & Sharing
+  shared_preferences: ^2.2.2
+  path_provider: ^2.1.1
+  share_plus: ^13.1.0
+  permission_handler: ^12.0.3
+
+  # Utilities
+  uuid: ^4.2.1
+  intl: ^0.20.2
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^6.0.0
+
+flutter:
+  uses-material-design: true
+
+  assets:
+    - assets/sounds/
+
+
