@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'core/providers.dart';
@@ -101,31 +102,36 @@ class _MelodiaAppState extends ConsumerState<MelodiaApp> with WidgetsBindingObse
       routerConfig: ref.watch(routerProvider),
       builder: (context, child) {
         final media = MediaQuery.of(context);
-        return MediaQuery(
-          // The in-app "Reduce motion" switch works the same way as the
-          // system setting: everything reads MediaQuery.disableAnimations.
-          data: media.copyWith(disableAnimations: media.disableAnimations || reduceMotion),
-          child: audioProblem == null
-              ? child!
-              : Column(
-                  children: [
-                    _AudioProblemBar(message: audioProblem, onRetry: _startAudio),
-                    // The bar has taken the top inset. The pages are their own
-                    // semantic container: they sit on a modal barrier that
-                    // would otherwise hide the bar above from screen readers.
-                    Expanded(
-                      child: Semantics(
-                        container: true,
-                        explicitChildNodes: true,
-                        child: MediaQuery.removePadding(
-                          context: context,
-                          removeTop: true,
-                          child: child!,
+        // Status and navigation bars in the theme's colours on every page,
+        // including the tab pages, which have no app bar to set them.
+        return AnnotatedRegion<SystemUiOverlayStyle>(
+          value: systemBars(MelodiaColors.of(themeMode)),
+          child: MediaQuery(
+            // The in-app "Reduce motion" switch works the same way as the
+            // system setting: everything reads MediaQuery.disableAnimations.
+            data: media.copyWith(disableAnimations: media.disableAnimations || reduceMotion),
+            child: audioProblem == null
+                ? child!
+                : Column(
+                    children: [
+                      _AudioProblemBar(message: audioProblem, onRetry: _startAudio),
+                      // The bar has taken the top inset. The pages are their own
+                      // semantic container: they sit on a modal barrier that
+                      // would otherwise hide the bar above from screen readers.
+                      Expanded(
+                        child: Semantics(
+                          container: true,
+                          explicitChildNodes: true,
+                          child: MediaQuery.removePadding(
+                            context: context,
+                            removeTop: true,
+                            child: child!,
+                          ),
                         ),
                       ),
-                    ),
-                  ],
-                ),
+                    ],
+                  ),
+          ),
         );
       },
     );

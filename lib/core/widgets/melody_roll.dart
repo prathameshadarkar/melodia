@@ -175,10 +175,14 @@ class _RollPainter extends CustomPainter {
         Rect.fromLTWH(x, y, w, noteHeight),
         Radius.circular(noteHeight / 3),
       );
-      final base = recording ? colors.accent : MelodiaColors.noteColor(n.pitch);
+      final base = recording ? colors.accent : colors.note(n.pitch);
       canvas.drawRRect(
         rect,
-        Paint()..color = sounding ? Colors.white : base.withValues(alpha: 0.95),
+        // The sounding note turns to the page's ink: white on a dark page.
+        Paint()
+          ..color = sounding
+              ? (colors.isDark ? Colors.white : colors.text)
+              : base.withValues(alpha: 0.95),
       );
       if (sounding) {
         canvas.drawRRect(

@@ -47,7 +47,7 @@ class TestHarness {
   ];
 
   /// Wraps [child] with providers, the Melodia theme and a Navigator.
-  Widget wrap(Widget child, {AppThemeMode theme = AppThemeMode.dark}) => ProviderScope(
+  Widget wrap(Widget child, {AppThemeMode theme = AppThemeMode.standard}) => ProviderScope(
     overrides: overrides,
     child: MaterialApp(theme: buildTheme(theme), home: child),
   );
@@ -105,7 +105,7 @@ Widget routedApp(
   required String initialLocation,
   required List<RouteBase> routes,
   List<Override> extraOverrides = const [],
-  AppThemeMode theme = AppThemeMode.dark,
+  AppThemeMode theme = AppThemeMode.standard,
 }) => ProviderScope(
   overrides: [...harness.overrides, ...extraOverrides],
   child: MaterialApp.router(

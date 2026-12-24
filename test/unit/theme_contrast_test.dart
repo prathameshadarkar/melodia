@@ -74,6 +74,49 @@ void main() {
     });
   }
 
+  group('note colours show on the surfaces notes are drawn on', () {
+    for (final mode in AppThemeMode.values) {
+      final c = MelodiaColors.of(mode);
+      test('${mode.label}: every pitch ≥ 3:1 against the well and a card', () {
+        for (var pitch = 60; pitch < 72; pitch++) {
+          expect(contrast(c.note(pitch), c.inset), greaterThanOrEqualTo(3), reason: 'pitch $pitch');
+          expect(contrast(c.note(pitch), c.card), greaterThanOrEqualTo(3), reason: 'pitch $pitch');
+        }
+      });
+    }
+
+    test('a pitch keeps its colour in every octave', () {
+      final c = MelodiaColors.light;
+      expect(c.note(48), c.note(60));
+      expect(c.note(61), isNot(c.note(60)));
+      expect(MelodiaColors.noteColorsLight, hasLength(MelodiaColors.noteColors.length));
+    });
+  });
+
+  group('status and navigation bars', () {
+    for (final mode in AppThemeMode.values) {
+      final c = MelodiaColors.of(mode);
+      test('${mode.label}: the page colour behind them, icons that show on it', () {
+        final bars = systemBars(c);
+        expect(bars.statusBarColor, c.bg);
+        expect(bars.systemNavigationBarColor, c.bg);
+        final icons = c.isDark ? Brightness.light : Brightness.dark;
+        expect(bars.statusBarIconBrightness, icons);
+        expect(bars.systemNavigationBarIconBrightness, icons);
+        // iOS is told the bar's brightness, not the icons'.
+        expect(bars.statusBarBrightness, c.brightness);
+      });
+    }
+  });
+
+  test('the app opens in Light until a theme is chosen', () {
+    expect(AppThemeMode.standard, AppThemeMode.light);
+    expect(AppThemeMode.byName(null), AppThemeMode.light);
+    expect(AppThemeMode.byName('no-such-theme'), AppThemeMode.light);
+    expect(AppThemeMode.byName('dark'), AppThemeMode.dark);
+    expect(AppThemeMode.byName('midnight'), AppThemeMode.midnight);
+  });
+
   test('piano key labels are readable', () {
     expect(contrast(const Color(0xFF3A3F4B), const Color(0xFFF5F5F5)), greaterThanOrEqualTo(4.5));
     // White label on a pressed (violet) key.

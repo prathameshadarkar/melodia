@@ -755,7 +755,7 @@ class _RollPainter extends CustomPainter {
         continue;
       }
       final body = RRect.fromRectAndRadius(r.deflate(1), const Radius.circular(4));
-      final base = MelodiaColors.noteColor(n.pitch + (selected && moving ? s._dPitch : 0));
+      final base = colors.note(n.pitch + (selected && moving ? s._dPitch : 0));
       canvas.drawRRect(body, Paint()..color = base);
       // The right edge is the resize handle.
       if (r.width >= 26) {

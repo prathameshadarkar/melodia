@@ -1,5 +1,6 @@
 import 'package:flutter/cupertino.dart' show CupertinoPageTransitionsBuilder;
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 // Melodia's look, in one place.
 //
@@ -13,17 +14,23 @@ import 'package:flutter/material.dart';
 
 /// Which palette the app uses. Dark is the original Melodia look.
 enum AppThemeMode {
+  light('Light', 'Bright and clear'),
   dark('Dark', 'Dusky indigo, easy on the eyes'),
-  midnight('Midnight', 'True black, kind to OLED screens'),
-  light('Light', 'For bright rooms');
+  midnight('Midnight', 'True black, kind to OLED screens');
 
   const AppThemeMode(this.label, this.description);
 
   final String label;
   final String description;
 
+  /// What the app opens in until the user picks a theme. A choice is only
+  /// stored once it is made, so this is also what an install that has never
+  /// been to Settings shows. The launch screens are this theme's page
+  /// colour (colors.xml on Android, LaunchScreen.storyboard on iOS).
+  static const AppThemeMode standard = AppThemeMode.light;
+
   static AppThemeMode byName(String? name) =>
-      values.firstWhere((m) => m.name == name, orElse: () => AppThemeMode.dark);
+      values.firstWhere((m) => m.name == name, orElse: () => standard);
 }
 
 /// The serif used for titles.
@@ -102,11 +109,10 @@ class MelodiaColors extends ThemeExtension<MelodiaColors> {
   /// the original page colour; the page is lighter now, the ink is not.
   static const _ink = Color(0xFF1A1A2E);
 
-  /// The default: a dusky indigo. Its surfaces are as light as they can be
-  /// with the brand violet still standing 3:1 off the page, and the softer
-  /// text colours are lifted to match, so they stay readable on the raised
-  /// surface too. The launch screens use [bg] (colors.xml on Android,
-  /// LaunchScreen.storyboard on iOS): change them together.
+  /// A dusky indigo. Its surfaces are as light as they can be with the
+  /// brand violet still standing 3:1 off the page, and the softer text
+  /// colours are lifted to match, so they stay readable on the raised
+  /// surface too.
   static const dark = MelodiaColors(
     brightness: Brightness.dark,
     bg: Color(0xFF292A47),
@@ -151,6 +157,9 @@ class MelodiaColors extends ThemeExtension<MelodiaColors> {
     warning: Color(0xFFFFD166),
   );
 
+  /// What the app opens in. Its page colour is also the launch screens'
+  /// (colors.xml on Android, LaunchScreen.storyboard on iOS): change them
+  /// together.
   static const light = MelodiaColors(
     brightness: Brightness.light,
     bg: Color(0xFFF7F6FB),
@@ -182,6 +191,8 @@ class MelodiaColors extends ThemeExtension<MelodiaColors> {
   /// One colour per pitch class, for notes in the melody roll and editor.
   /// A single sweep around the wheel from violet (C), so neighbouring
   /// pitches look related and a melody reads as a ribbon, not confetti.
+  /// These are the dark themes' set; [noteColorsLight] is the same sweep,
+  /// deeper, for a light page. Use [note] to get the right one.
   static const List<Color> noteColors = [
     Color(0xFF8F87FF), // C
     Color(0xFFB07CFF), // C#
@@ -197,7 +208,23 @@ class MelodiaColors extends ThemeExtension<MelodiaColors> {
     Color(0xFF739BFF), // B
   ];
 
-  static Color noteColor(int pitch) => noteColors[pitch % 12];
+  static const List<Color> noteColorsLight = [
+    Color(0xFF766CFB), // C
+    Color(0xFF9B5CFB), // C#
+    Color(0xFFC542E5), // D
+    Color(0xFFE2289A), // D#
+    Color(0xFFE5325A), // E
+    Color(0xFFDD4A1C), // F
+    Color(0xFFB0720D), // F#
+    Color(0xFF7C8526), // G
+    Color(0xFF2E913A), // G#
+    Color(0xFF278D80), // A
+    Color(0xFF1687BF), // A#
+    Color(0xFF4277FA), // B
+  ];
+
+  /// The colour of a note of [pitch], for this theme.
+  Color note(int pitch) => (isDark ? noteColors : noteColorsLight)[pitch % 12];
 
   @override
   MelodiaColors copyWith() => this;
@@ -261,6 +288,23 @@ class _InstantTransitions extends PageTransitionsBuilder {
     Animation<double> secondaryAnimation,
     Widget child,
   ) => child;
+}
+
+/// How the status bar and the navigation bar should look over a page in
+/// these colours: the page's own colour behind them (where the system lets
+/// an app choose), and icons dark on a light page, light on a dark one.
+/// Set for the whole app, because the tab pages have no app bar to do it.
+SystemUiOverlayStyle systemBars(MelodiaColors c) {
+  final icons = c.isDark ? Brightness.light : Brightness.dark;
+  return SystemUiOverlayStyle(
+    statusBarColor: c.bg,
+    statusBarIconBrightness: icons,
+    // iOS names the bar's own brightness, not its icons'.
+    statusBarBrightness: c.brightness,
+    systemNavigationBarColor: c.bg,
+    systemNavigationBarDividerColor: c.bg,
+    systemNavigationBarIconBrightness: icons,
+  );
 }
 
 ThemeData buildTheme(AppThemeMode mode, {bool reduceMotion = false}) {
@@ -337,6 +381,7 @@ ThemeData buildTheme(AppThemeMode mode, {bool reduceMotion = false}) {
     visualDensity: VisualDensity.standard,
     splashFactory: InkSparkle.splashFactory,
     appBarTheme: AppBarTheme(
+      systemOverlayStyle: systemBars(c),
       backgroundColor: c.bg,
       foregroundColor: c.text,
       elevation: 0,

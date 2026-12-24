@@ -23,7 +23,7 @@ enum SkillLevel {
 @immutable
 class AppSettings {
   const AppSettings({
-    this.themeMode = AppThemeMode.dark,
+    this.themeMode = AppThemeMode.standard,
     this.reduceMotion = false,
     this.latencyMs = 0,
     this.defaultBpm = 120,

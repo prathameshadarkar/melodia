@@ -718,19 +718,19 @@ class _FallingPainter extends CustomPainter {
         const Radius.circular(6),
       );
       final result = scorer?.resultAt(i);
-      final base = MelodiaColors.noteColor(n.pitch);
+      final base = colors.note(n.pitch);
       switch (result) {
         case null:
           canvas.drawRRect(rect, Paint()..color = base);
         case Judgement.perfect || Judgement.good:
-          // Hit: filled, with a white ring and a tick.
+          // Hit: filled, with a ring in the page's ink and a tick.
           canvas.drawRRect(rect, Paint()..color = colors.success);
           canvas.drawRRect(
             rect,
             Paint()
               ..style = PaintingStyle.stroke
               ..strokeWidth = 2
-              ..color = Colors.white,
+              ..color = colors.isDark ? Colors.white : colors.text,
           );
           _tick(canvas, rect.outerRect);
         case Judgement.miss || Judgement.extra:
@@ -759,7 +759,8 @@ class _FallingPainter extends CustomPainter {
         ..style = PaintingStyle.stroke
         ..strokeWidth = 2
         ..strokeCap = StrokeCap.round
-        ..color = Colors.white,
+        // On the fill it sits on: mint in the dark themes, deep green in Light.
+        ..color = colors.isDark ? const Color(0xFF0E2A24) : Colors.white,
     );
   }
 

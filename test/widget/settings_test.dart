@@ -204,11 +204,13 @@ void main() {
         expect(find.text(mode.label), findsOneWidget);
         expect(find.text(mode.description), findsOneWidget);
       }
-      expect(settingsOf(tester).themeMode, AppThemeMode.dark);
-
-      await tester.tap(find.text('Light'));
-      await tester.pump();
+      // Light until the user chooses, and nothing is stored before they do.
       expect(settingsOf(tester).themeMode, AppThemeMode.light);
+      expect((await harness.db.readAllSettings()).containsKey('themeMode'), isFalse);
+
+      await tester.tap(find.text('Dark'));
+      await tester.pump();
+      expect(settingsOf(tester).themeMode, AppThemeMode.dark);
 
       await tester.tap(find.text('Midnight'));
       await tester.pump();

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:melodia/app.dart';
@@ -7,6 +8,7 @@ import 'package:melodia/core/audio/transport.dart';
 import 'package:melodia/core/music/note.dart';
 import 'package:melodia/core/providers.dart';
 import 'package:melodia/core/settings/app_settings.dart';
+import 'package:melodia/core/theme/app_theme.dart';
 
 import '../helpers/test_app.dart';
 
@@ -50,6 +52,49 @@ void main() {
     await tester.pump(const Duration(milliseconds: 100));
     expect(find.text('Library'), findsWidgets);
     expect(find.text('How well do you play?'), findsNothing);
+    await disposeTree(tester, harness);
+  });
+
+  testWidgets('opens in Light until a theme is chosen, with status-bar icons to match', (
+    tester,
+  ) async {
+    usePhoneScreen(tester);
+    Future<TestHarness> open(Map<String, String> stored) async {
+      final harness = TestHarness();
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            databaseProvider.overrideWithValue(harness.db),
+            initialSettingsProvider.overrideWithValue(stored),
+            audioEngineProvider.overrideWithValue(harness.engine),
+          ],
+          child: const MelodiaApp(),
+        ),
+      );
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 100));
+      return harness;
+    }
+
+    ThemeData theme() => Theme.of(tester.element(find.byType(Scaffold).first));
+
+    // What a phone that has been through onboarding holds: no theme row,
+    // because only changed settings are written.
+    var harness = await open(const {'onboarded': 'true', 'favouriteGenres': 'Jazz'});
+    expect(find.text('Library'), findsWidgets);
+    expect(theme().brightness, Brightness.light);
+    expect(theme().scaffoldBackgroundColor, MelodiaColors.light.bg);
+    // The Library tab has no app bar, so this comes from the app itself.
+    expect(SystemChrome.latestStyle!.statusBarIconBrightness, Brightness.dark);
+    expect(SystemChrome.latestStyle!.systemNavigationBarColor, MelodiaColors.light.bg);
+    await disposeTree(tester, harness);
+
+    // A choice made in Settings is kept.
+    harness = await open(const {'onboarded': 'true', 'themeMode': 'dark'});
+    expect(theme().brightness, Brightness.dark);
+    expect(theme().scaffoldBackgroundColor, MelodiaColors.dark.bg);
+    expect(SystemChrome.latestStyle!.statusBarIconBrightness, Brightness.light);
+    expect(SystemChrome.latestStyle!.systemNavigationBarColor, MelodiaColors.dark.bg);
     await disposeTree(tester, harness);
   });
 

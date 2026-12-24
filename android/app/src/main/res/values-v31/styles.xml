@@ -1,12 +1,24 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <!-- Android 12 and later draw their own splash screen: the app icon on
-         this background colour. -->
-    <style name="LaunchTheme" parent="@android:style/Theme.Black.NoTitleBar">
+         this background colour. Light in both system modes, like the app. -->
+    <style name="LaunchTheme" parent="@android:style/Theme.Light.NoTitleBar">
         <item name="android:windowBackground">@drawable/launch_background</item>
-        <item name="android:windowSplashScreenBackground">@color/melodia_night</item>
+        <item name="android:windowSplashScreenBackground">@color/melodia_launch</item>
+        <!-- Without this the old Theme.Light parent ignores the bar settings
+             below. -->
+        <item name="android:windowDrawsSystemBarBackgrounds">true</item>
+        <item name="android:statusBarColor">@color/melodia_launch</item>
+        <item name="android:windowLightStatusBar">true</item>
+        <item name="android:navigationBarColor">@color/melodia_launch</item>
+        <item name="android:windowLightNavigationBar">true</item>
     </style>
-    <style name="NormalTheme" parent="@android:style/Theme.Black.NoTitleBar">
-        <item name="android:windowBackground">@color/melodia_night</item>
+    <style name="NormalTheme" parent="@android:style/Theme.Light.NoTitleBar">
+        <item name="android:windowBackground">@color/melodia_launch</item>
+        <item name="android:windowDrawsSystemBarBackgrounds">true</item>
+        <item name="android:statusBarColor">@color/melodia_launch</item>
+        <item name="android:windowLightStatusBar">true</item>
+        <item name="android:navigationBarColor">@color/melodia_launch</item>
+        <item name="android:windowLightNavigationBar">true</item>
     </style>
 </resources>

@@ -522,7 +522,12 @@ class _ComposerScreenState extends ConsumerState<ComposerScreen>
       label: recording ? 'Stop recording' : 'Record',
       size: small,
       background: recording ? const Color(0xFFD92D2D) : colors.card,
-      foreground: recording ? Colors.white : const Color(0xFFFF6B6B),
+      // The red dot: lighter on a dark button, deeper on a white one.
+      foreground: recording
+          ? Colors.white
+          : colors.isDark
+          ? const Color(0xFFFF6B6B)
+          : const Color(0xFFD92D2D),
       border: recording ? null : colors.outline,
       onPressed: playing ? null : () => _toggleRecord(state),
     );
