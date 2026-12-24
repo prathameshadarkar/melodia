@@ -123,6 +123,10 @@ def main():
         legacy = round(48 * scale)
         composed(legacy, "rounded").save(os.path.join(folder, "ic_launcher.png"))
         composed(legacy, "circle").save(os.path.join(folder, "ic_launcher_round.png"))
+        # For the launch screen. A name of its own with no adaptive (anydpi)
+        # variant: from Android 8 the launcher icon names resolve to XML,
+        # which the launch screen's <bitmap> cannot draw.
+        composed(round(96 * scale), "circle").save(os.path.join(folder, "launch_icon.png"))
     print("android: 5 densities written")
 
     count = 0
