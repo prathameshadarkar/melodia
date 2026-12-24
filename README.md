@@ -101,7 +101,7 @@ Running on a real iPhone needs a signing team set in Xcode (Runner target, Signi
 
 ## Known limits
 
-- **Tested on Android only**: a Galaxy S10 (Android 12) and an emulator (API 37), where the integration test and the release build were run.
+- **Tested on Android only.** On a Galaxy S10 (Android 12): installing over the old app, the data import, the composer, the note editor and export. On an emulator (API 37): the integration test, the release build, voice memos, backup, reminders and landscape.
 - **iOS has not been built or run.** The project is configured for it (deployment target 15, microphone text, notification delegate, share-link scheme, Podfile), but the machine it was written on had no Xcode.
 - Share links use the `melodia://` scheme, so they open only on a phone that has Melodia installed, and some messengers don't make them tappable.
 - WAV export is rendered without reverb.

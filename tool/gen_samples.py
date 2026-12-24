@@ -280,7 +280,7 @@ def verify():
             # The pad's three voices sit 9 cents apart by design, so its
             # spectral peak wanders as they beat; this only catches wrong notes.
             limit = 25.0 if name == "pad" else 4.0
-            if abs(cents) > limit or rms < 0.02 or peak >= 0.999:
+            if abs(cents) > limit or rms < 0.03 or peak >= 0.999:
                 print(f"BAD {name}/{note_name(m)}: {cents:+.1f} cents, rms {rms:.3f}, peak {peak:.3f}")
                 bad += 1
         print(f"{name}: worst pitch error {worst_cents:.1f} cents, min RMS {min_rms:.3f}, "
