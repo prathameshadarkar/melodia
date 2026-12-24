@@ -7,7 +7,7 @@ A piano studio for your phone: compose, practise and keep your melodies. Built w
 | Area | Screens |
 | --- | --- |
 | Create | **Composer studio** (multi-touch scrolling piano, record with count-in, play, undo and redo), **Piano-roll editor** (tap to add, drag to move or resize, pinch to zoom, box select, copy and paste, transpose, quantize), **Instruments and sound** (piano, electric piano, synth pad, volume, reverb) |
-| Library | **Library** (drafts, published, collections; filter, sort, swipe actions, MIDI file import), **Composition page** (seekable player, details, duplicate), **Export and share** (MIDI, WAV, share links), **Voice memos**, **Search**, **Comments** |
+| Library | **Library** (drafts, published, collections; filter, sort, swipe actions, MIDI file import), **Composition page** (seekable player, details, duplicate), **Sheet music** (any piece written out on a staff, lit note by note as it plays), **Export and share** (MIDI, WAV, share links), **Voice memos**, **Search**, **Comments** |
 | Practice | **Practice mode** (falling notes with an accuracy score, for your pieces and nine public-domain melodies), **Ear training** (intervals and notes, with streaks), **Chords and scales**, **Metronome and tempo** (tap tempo, time signatures, accent on beat 1) |
 | You | **Onboarding**, **Explore** (sample posts, labelled as demo content), **Profile**, **Stats and streaks**, **Settings** (themes, latency calibration, defaults, practice reminders, JSON backup) |
 
@@ -18,7 +18,8 @@ Publishing, likes, comments and profiles are stored on the device. The Explore f
 - **State:** Riverpod. **Navigation:** go_router. **Database:** drift (SQLite).
 - **Audio:** flutter_soloud (the SoLoud C++ mixer). Samples are decoded up front, the device opens in its low-latency profile, and playback is scheduled on the audio clock.
 - **Sounds:** all three instruments are synthesized. `tool/gen_samples.py` generates one MP3 per semitone from C2 to C7 for each instrument (183 files) and checks every file for pitch, level and clipping. Sharps are spelled `Cs4.mp3`, because `#` is a URI fragment and breaks asset lookups.
-- **Fonts:** Inter and DM Serif Display, bundled under the SIL Open Font License. The release build has no INTERNET permission.
+- **Fonts:** Inter and DM Serif Display for text and Bravura for music notation, all bundled under the SIL Open Font License. The release build has no INTERNET permission.
+- **Sheet music:** `core/music/score.dart` turns a list of notes into bars, note values, ties, rests and accidentals; `features/score` lays those out in staff spaces and draws them with Bravura's SMuFL glyphs. Each line is also given to screen readers in words.
 
 ```
 lib/
@@ -26,7 +27,7 @@ lib/
   core/
     audio/      engine interface, SoLoud engine, transport
     music/      notes, sequencer, take recorder, quantize, MIDI writer and reader,
-                WAV renderer, synth, scales and chords
+                WAV renderer, synth, scales and chords, score spelling
     db/         drift tables, legacy import
     data/       repositories
     theme/, router/, settings/, widgets/
@@ -101,8 +102,9 @@ Running on a real iPhone needs a signing team set in Xcode (Runner target, Signi
 
 ## Known limits
 
-- **Tested on Android only.** On a Galaxy S10 (Android 12): installing over the old app, the data import, the composer, the note editor and export. On an emulator (API 37): the integration test, the release build, voice memos, backup, reminders and landscape.
+- **Tested on Android only.** On a Galaxy S10 (Android 12): installing over the old app, the data import, the composer, the note editor and export. On an emulator (API 37): the integration test, the release build, voice memos, backup, reminders, landscape, MIDI file import and sheet music.
 - **iOS has not been built or run.** The project is configured for it (deployment target 15, microphone text, notification delegate, share-link scheme, Podfile), but the machine it was written on had no Xcode.
 - Share links use the `melodia://` scheme, so they open only on a phone that has Melodia installed, and some messengers don't make them tappable.
+- Sheet music is read-only and written to the nearest sixteenth note, with one voice on each staff. Triplets are rounded, and a piece with notes of different lengths sounding together in one hand is not written out; the page says so instead of showing a wrong score.
 - WAV export is rendered without reverb.
 - Voice memo audio is not included in JSON backups.

@@ -54,5 +54,7 @@ void _registerLicenses() {
     yield LicenseEntryWithLineBreaks(['Inter (font)'], inter);
     final serif = await rootBundle.loadString('assets/fonts/OFL-DMSerifDisplay.txt');
     yield LicenseEntryWithLineBreaks(['DM Serif Display (font)'], serif);
+    final bravura = await rootBundle.loadString('assets/fonts/OFL-Bravura.txt');
+    yield LicenseEntryWithLineBreaks(['Bravura (music font)'], bravura);
   });
 }

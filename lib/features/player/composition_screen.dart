@@ -114,7 +114,25 @@ class _CompositionScreenState extends ConsumerState<CompositionScreen>
     final piece = c;
 
     return Scaffold(
-      appBar: AppBar(actions: [if (!_isPost) _menu(piece)]),
+      appBar: AppBar(
+        actions: [
+          // In the bar rather than on the page, so the player and the
+          // actions under it stay on the first screen.
+          IconButton(
+            tooltip: 'Sheet music',
+            onPressed: piece.notes.isEmpty
+                ? null
+                : () {
+                    _transport.stop();
+                    context.push(
+                      _isPost ? Routes.score(postId: _id) : Routes.score(compositionId: _id),
+                    );
+                  },
+            icon: const Icon(Icons.queue_music_rounded),
+          ),
+          if (!_isPost) _menu(piece),
+        ],
+      ),
       body: SafeArea(
         child: ContentWidth(
           child: ListView(

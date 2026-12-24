@@ -235,12 +235,14 @@ ScoreResult spellScore(
   final highest = all.map((n) => n.pitch).reduce((a, b) => a > b ? a : b);
   final List<(Clef, _Voice)> parts;
   final whole = _Voice.from(all);
-  // One staff if the music is a single line that sits within three ledger
-  // lines of it: G3 and up for treble, F4 and down for bass.
-  if (whole != null && lowest >= 55) {
-    parts = [(Clef.treble, whole)];
-  } else if (whole != null && highest <= 65) {
-    parts = [(Clef.bass, whole)];
+  // One staff if the music is a single line and a clef suits it: treble
+  // for G3 and up, bass for F4 and down. A line that wanders a little past
+  // both still reads better on one staff than hopping between two, so up
+  // to three ledger lines are allowed (down to E3 in treble, up to A4 in
+  // bass), in whichever clef needs fewer of them.
+  final single = whole == null ? null : _singleStaffClef(all, fifths, lowest, highest);
+  if (whole != null && single != null) {
+    parts = [(single, whole)];
   } else {
     // Two staves. Middle C is the usual place to divide them, but a tune
     // that dips below it, or an accompaniment that reaches above, would put
@@ -291,6 +293,32 @@ ScoreResult spellScore(
     rounded: rounded,
     shortened: parts.any((p) => p.$2.shortened),
   );
+}
+
+/// The clef for music that can go on one staff, or null if it is too wide.
+Clef? _singleStaffClef(List<_Timed> notes, int fifths, int lowest, int highest) {
+  if (lowest >= 55) return Clef.treble;
+  if (highest <= 65) return Clef.bass;
+  final trebleFits = lowest >= 52, bassFits = highest <= 69;
+  if (!trebleFits && !bassFits) return null;
+  if (trebleFits != bassFits) return trebleFits ? Clef.treble : Clef.bass;
+  var treble = 0, bass = 0;
+  for (final n in notes) {
+    final step = spellPitch(n.pitch, fifths).step;
+    treble += _ledgerLines(Clef.treble, step);
+    bass += _ledgerLines(Clef.bass, step);
+  }
+  return bass < treble ? Clef.bass : Clef.treble;
+}
+
+/// How many ledger lines a note on [step] needs.
+int _ledgerLines(Clef clef, int step) {
+  // Bottom and top lines: E4 and F5, or G2 and A3.
+  final bottom = clef == Clef.treble ? 30 : 18;
+  final top = bottom + 8;
+  if (step < bottom) return (bottom - step) ~/ 2;
+  if (step > top) return (step - top) ~/ 2;
+  return 0;
 }
 
 class _Timed {

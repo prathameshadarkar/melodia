@@ -319,6 +319,22 @@ void main() {
       ]);
     });
 
+    test('a line a little too wide for either clef stays on one staff', () {
+      // E3 up to A4: three ledger lines at most in either clef. The clef
+      // that needs fewer of them wins. This one lives around middle C and
+      // below it...
+      final low = spell('E3:1 Gs3:1 B3:1 E4:1 | A3:1 C4:1 E3:1 A4:1');
+      expect(low.staves.single.clef, Clef.bass);
+      // ...and this one up high, dipping down once.
+      final high = spell('E3:1 G4:1 A4:1 G4:1 | E4:1 G4:1 A4:1 G4:1');
+      expect(high.staves.single.clef, Clef.treble);
+      // When only one clef can take it, that one does.
+      expect(spell('E3:1 C5:1 E5:2').staves.single.clef, Clef.treble);
+      expect(spell('C2:1 G3:1 A4:2').staves.single.clef, Clef.bass);
+      // One step wider than that and it is two staves.
+      expect(spell('Ds3:1 C5:1 E5:2').staves, hasLength(2));
+    });
+
     test('melody over a held bass gets two staves', () {
       final notes = voices([melody('E4:1 F4:1 G4:2'), melody('C3:4')]);
       final s = spellScore(notes, beatsPerBar: 4, beatUnit: 4) as Score;

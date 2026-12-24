@@ -5,6 +5,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 
 import '../../core/audio/audio_engine.dart';
 import '../../core/audio/transport.dart';
@@ -15,6 +16,7 @@ import '../../core/music/note.dart';
 import '../../core/music/pitch.dart';
 import '../../core/music/tempo.dart';
 import '../../core/providers.dart';
+import '../../core/router/routes.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/widgets/common.dart';
 import '../../core/widgets/piano_keyboard.dart';
@@ -390,6 +392,18 @@ class _PracticePlayScreenState extends ConsumerState<PracticePlayScreen>
               icon: const Icon(Icons.stop_rounded, size: 18),
               label: const Text('Stop'),
             ),
+          )
+        else
+          IconButton(
+            tooltip: 'Sheet music',
+            onPressed: () => context.push(
+              Routes.score(
+                compositionId: widget.compositionId,
+                melodyId: widget.melodyId,
+                postId: widget.postId,
+              ),
+            ),
+            icon: const Icon(Icons.queue_music_rounded),
           ),
       ],
     );

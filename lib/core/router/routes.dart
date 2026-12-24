@@ -50,6 +50,11 @@ abstract final class Routes {
   static String practicePlay({String? compositionId, String? melodyId, String? postId}) =>
       _q('/practice/play', {'composition': compositionId, 'melody': melodyId, 'post': postId});
 
+  /// Sheet music for one of your compositions, a built-in melody or a demo
+  /// post.
+  static String score({String? compositionId, String? melodyId, String? postId}) =>
+      _q('/score', {'composition': compositionId, 'melody': melodyId, 'post': postId});
+
   /// Voice memos. With [attachTo], new recordings are attached to that
   /// composition.
   static String memos({String? attachTo}) => _q('/memos', {'attachTo': attachTo});

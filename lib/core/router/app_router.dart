@@ -8,6 +8,7 @@ import '../../features/ear_training/ear_training_screen.dart';
 import '../../features/explore/explore_screen.dart';
 import '../../features/export/export_screen.dart';
 import '../../features/export/import_screen.dart';
+import '../../features/score/score_screen.dart';
 import '../../features/export/midi_import.dart';
 import '../../features/instruments/instruments_screen.dart';
 import '../../features/library/library_screen.dart';
@@ -150,6 +151,14 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: '/memos',
         builder: (context, state) => MemosScreen(attachTo: state.uri.queryParameters['attachTo']),
+      ),
+      GoRoute(
+        path: '/score',
+        builder: (context, state) => ScoreScreen(
+          compositionId: state.uri.queryParameters['composition'],
+          melodyId: state.uri.queryParameters['melody'],
+          postId: state.uri.queryParameters['post'],
+        ),
       ),
       GoRoute(
         path: Routes.import,

@@ -46,6 +46,7 @@ flutter:
     - assets/sounds/ui/
     - assets/fonts/OFL-Inter.txt
     - assets/fonts/OFL-DMSerifDisplay.txt
+    - assets/fonts/OFL-Bravura.txt
 
   # Fonts are bundled (both under the SIL Open Font License) instead of
   # fetched by google_fonts, so release builds need no INTERNET permission.
@@ -60,3 +61,7 @@ flutter:
         - asset: assets/fonts/DMSerifDisplay-Regular.ttf
         - asset: assets/fonts/DMSerifDisplay-Italic.ttf
           style: italic
+    # Music notation symbols, for the sheet-music view.
+    - family: Bravura
+      fonts:
+        - asset: assets/fonts/Bravura.otf
