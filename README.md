@@ -56,6 +56,14 @@ python3 tool/gen_samples.py
 python3 tool/gen_samples.py --verify
 ```
 
+`lib/core/music/synth.dart` renders the same three instruments in Dart for WAV export. If you change a recipe in the generator, change it there too.
+
+Redraw the app icon in every Android and iOS size (needs Pillow):
+
+```sh
+python3 tool/gen_icons.py
+```
+
 Regenerate the database code after changing `lib/core/db/database.dart`:
 
 ```sh
@@ -67,7 +75,7 @@ dart run build_runner build
 ```sh
 flutter analyze
 flutter test                     # unit and widget tests
-tool/integration_test.sh         # on a connected Android phone
+tool/integration_test.sh <device-id>   # on an Android phone or emulator
 ```
 
 **Use the script for the integration test, never `flutter test integration_test` or `flutter drive` directly.** When a device test ends, Flutter stops the app and by default uninstalls it, and it would pick the real app, deleting your saved melodies. The script builds the test as a separate app (`com.example.melodia.itest`), checks the built APK really has that id, runs with `--no-uninstall`, and afterwards removes only the test app by name.
@@ -93,6 +101,7 @@ Running on a real iPhone needs a signing team set in Xcode (Runner target, Signi
 
 ## Known limits
 
+- **Tested on Android only**: a Galaxy S10 (Android 12) and an emulator (API 37), where the integration test and the release build were run.
 - **iOS has not been built or run.** The project is configured for it (deployment target 15, microphone text, notification delegate, share-link scheme, Podfile), but the machine it was written on had no Xcode.
 - Share links use the `melodia://` scheme, so they open only on a phone that has Melodia installed, and some messengers don't make them tappable.
 - WAV export is rendered without reverb.
