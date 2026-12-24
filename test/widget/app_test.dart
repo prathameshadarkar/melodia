@@ -55,6 +55,7 @@ void main() {
 
   testWidgets('if sound cannot start the app says so and can try again', (tester) async {
     usePhoneScreen(tester);
+    final semantics = tester.ensureSemantics();
     final harness = TestHarness();
     final engine = _FlakyEngine();
     await tester.pumpWidget(app(harness, engine));
@@ -64,6 +65,9 @@ void main() {
     expect(find.text('Sound could not start, so Melodia is silent for now.'), findsOneWidget);
     // The app itself still works.
     expect(find.text('Library'), findsWidgets);
+    // Screen readers can reach the message and the button, not just eyes.
+    expect(find.semantics.byLabel(RegExp('Sound could not start')), findsOne);
+    expect(find.semantics.byLabel('Try again'), findsOne);
 
     engine.fail = false;
     await tester.tap(find.text('Try again'));
@@ -71,6 +75,7 @@ void main() {
     await tester.pump(const Duration(milliseconds: 100));
     expect(engine.attempts, 2);
     expect(find.text('Sound could not start, so Melodia is silent for now.'), findsNothing);
+    semantics.dispose();
     await disposeTree(tester, harness);
   });
 

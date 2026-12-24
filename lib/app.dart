@@ -87,12 +87,18 @@ class _MelodiaAppState extends ConsumerState<MelodiaApp> with WidgetsBindingObse
               : Column(
                   children: [
                     _AudioProblemBar(message: audioProblem, onRetry: _startAudio),
-                    // The bar has taken the top inset.
+                    // The bar has taken the top inset. The pages are their own
+                    // semantic container: they sit on a modal barrier that
+                    // would otherwise hide the bar above from screen readers.
                     Expanded(
-                      child: MediaQuery.removePadding(
-                        context: context,
-                        removeTop: true,
-                        child: child!,
+                      child: Semantics(
+                        container: true,
+                        explicitChildNodes: true,
+                        child: MediaQuery.removePadding(
+                          context: context,
+                          removeTop: true,
+                          child: child!,
+                        ),
                       ),
                     ),
                   ],
