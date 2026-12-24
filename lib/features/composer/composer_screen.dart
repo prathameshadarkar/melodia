@@ -274,6 +274,7 @@ class _ComposerScreenState extends ConsumerState<ComposerScreen>
 
   Widget _titleButton(Composition c) {
     return Semantics(
+      container: true,
       button: true,
       label: 'Title: ${c.title}. Tap to rename',
       onTap: () => _rename(c),
@@ -403,6 +404,7 @@ class _ComposerScreenState extends ConsumerState<ComposerScreen>
     final chips = [
       // Tempo as a score marks it: the Italian term, then the number.
       Semantics(
+        container: true,
         button: true,
         label:
             'Tempo ${tempoMarking(c.bpm)}, ${c.bpm} beats per minute, time signature '
@@ -452,6 +454,7 @@ class _ComposerScreenState extends ConsumerState<ComposerScreen>
 
   Widget _chip(IconData icon, String label, String semantics, VoidCallback onTap) {
     return Semantics(
+      container: true,
       button: true,
       label: semantics,
       onTap: onTap,

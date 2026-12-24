@@ -348,6 +348,7 @@ class _CompositionScreenState extends ConsumerState<CompositionScreen>
       ),
       const SizedBox(height: 20),
       Semantics(
+        container: true,
         button: true,
         label: c.description.isEmpty ? 'Add a description' : 'Description: ${c.description}. Edit',
         onTap: () => _editDescription(c),
@@ -578,6 +579,7 @@ class _CompositionScreenState extends ConsumerState<CompositionScreen>
             children: [
               for (final e in kCoverEmojis)
                 Semantics(
+                  container: true,
                   button: true,
                   selected: e == c.coverEmoji,
                   label: 'Cover $e',
@@ -630,6 +632,7 @@ class _CompositionScreenState extends ConsumerState<CompositionScreen>
       Row(
         children: [
           Semantics(
+            container: true,
             button: true,
             toggled: liked,
             label: liked ? 'Liked. $likes likes. Remove like' : 'Like. $likes likes',

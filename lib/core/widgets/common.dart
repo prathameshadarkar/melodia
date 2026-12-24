@@ -226,6 +226,7 @@ class RoundButton extends StatelessWidget {
     final bg = enabled ? (background ?? c.primary) : c.elevated;
     final fg = enabled ? (foreground ?? c.onPrimary) : c.textMuted;
     return Semantics(
+      container: true,
       button: true,
       enabled: enabled,
       label: label,
@@ -287,6 +288,7 @@ class LabeledIconButton extends StatelessWidget {
         ? c.textMuted.withValues(alpha: 0.5)
         : color ?? (active ? c.primaryText : c.textSecondary);
     return Semantics(
+      container: true,
       button: true,
       enabled: enabled,
       toggled: active ? true : null,

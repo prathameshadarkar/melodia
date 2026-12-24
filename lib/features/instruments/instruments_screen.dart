@@ -232,6 +232,7 @@ class _InstrumentCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final c = context.colors;
     return Semantics(
+      container: true,
       selected: selected,
       button: true,
       label: '${instrument.label}. ${instrument.description}',
