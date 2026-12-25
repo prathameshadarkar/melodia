@@ -522,8 +522,8 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                       padding: const EdgeInsets.fromLTRB(16, 4, 16, 12),
                       child: Text(
                         'All sounds are synthesized by the app. The Inter and DM '
-                        'Serif Display fonts are used under the SIL Open Font '
-                        'License.',
+                        'Serif Display fonts, and the Bravura music font used for '
+                        'sheet music, are used under the SIL Open Font License.',
                         style: context.text.bodySmall!.copyWith(color: c.textSecondary),
                       ),
                     ),
