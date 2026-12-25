@@ -216,18 +216,28 @@ class _ScoreScreenState extends ConsumerState<ScoreScreen> with SingleTickerProv
   }
 
   void _toggle() {
-    final source = _source!;
     if (_playing) {
       _transport.stop();
     } else {
-      _transport.play(
-        id: _playId,
-        notes: source.notes,
-        bpm: source.bpm.toDouble(),
-        instrument: source.instrument,
-        beatsPerBar: source.beatsPerBar,
-      );
+      _playFrom(0);
     }
+  }
+
+  /// Starts playing at the first beat of [bar] (counted from 0), whatever
+  /// was playing before.
+  void _playFrom(int bar) {
+    final source = _source!;
+    final score = _result;
+    if (score is! Score) return;
+    _transport.play(
+      id: _playId,
+      notes: source.notes,
+      bpm: source.bpm.toDouble(),
+      instrument: source.instrument,
+      // Bars are counted in sixteenths; the transport in quarter-note beats.
+      startBeat: bar * score.barLength / kSixteenthsPerBeat,
+      beatsPerBar: source.beatsPerBar,
+    );
   }
 
   // ---- build ------------------------------------------------------------
@@ -301,25 +311,32 @@ class _ScoreScreenState extends ConsumerState<ScoreScreen> with SingleTickerProv
                   if (i == 0) return _heading(source, score);
                   final index = i - 1;
                   final system = layout.systems[index];
-                  final words = [
-                    for (var b = system.firstBar; b <= system.lastBar; b++) barWords(score, b),
-                  ].join(' ');
                   return Padding(
                     key: _systemKeys.putIfAbsent(index, GlobalKey.new),
                     padding: const EdgeInsets.only(bottom: 10),
-                    child: Semantics(
-                      container: true,
-                      label: words,
-                      child: CustomPaint(
-                        size: Size(width, system.height * _space),
-                        painter: SystemPainter(
-                          layout: layout,
-                          index: index,
-                          space: _space,
-                          ink: colors.text,
-                          live: colors.accent,
-                          playhead: _playhead,
-                        ),
+                    child: SizedBox(
+                      width: width,
+                      height: system.height * _space,
+                      child: Stack(
+                        children: [
+                          // The drawing says nothing to a screen reader;
+                          // the bars laid over it do.
+                          Positioned.fill(
+                            child: ExcludeSemantics(
+                              child: CustomPaint(
+                                painter: SystemPainter(
+                                  layout: layout,
+                                  index: index,
+                                  space: _space,
+                                  ink: colors.text,
+                                  live: colors.accent,
+                                  playhead: _playhead,
+                                ),
+                              ),
+                            ),
+                          ),
+                          for (final bar in system.bars) _barTarget(score, system, bar),
+                        ],
                       ),
                     ),
                   );
@@ -328,6 +345,30 @@ class _ScoreScreenState extends ConsumerState<ScoreScreen> with SingleTickerProv
             ),
           );
         },
+      ),
+    );
+  }
+
+  /// One bar of a line, as something to tap: it plays from there. Also the
+  /// bar in words, for screen readers.
+  Widget _barTarget(Score score, SystemLayout system, BarLayout bar) {
+    // The first bar of a line takes the clef and key signature with it, so
+    // there is no dead strip at the left.
+    final left = identical(bar, system.bars.first) ? 0.0 : bar.x * _space;
+    final right = (bar.x + bar.width) * _space;
+    return Positioned(
+      left: left,
+      width: right - left,
+      top: 0,
+      bottom: 0,
+      child: Semantics(
+        container: true,
+        button: true,
+        label: barWords(score, bar.index),
+        onTapHint: 'play from this bar',
+        excludeSemantics: true,
+        onTap: () => _playFrom(bar.index),
+        child: InkWell(borderRadius: BorderRadius.circular(8), onTap: () => _playFrom(bar.index)),
       ),
     );
   }
@@ -372,6 +413,13 @@ class _ScoreScreenState extends ConsumerState<ScoreScreen> with SingleTickerProv
                   ),
                 ),
               ),
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.only(top: 6),
+            child: Align(
+              alignment: Alignment.centerLeft,
+              child: Text('Tap a bar to play from there.', style: context.text.bodySmall),
             ),
           ),
           for (final remark in remarks)

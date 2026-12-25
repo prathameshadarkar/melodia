@@ -7,9 +7,9 @@ A piano studio for your phone: compose, practise and keep your melodies. Built w
 | Area | Screens |
 | --- | --- |
 | Create | **Composer studio** (multi-touch scrolling piano, record with count-in, play, undo and redo), **Piano-roll editor** (tap to add, drag to move or resize, pinch to zoom, box select, copy and paste, transpose, quantize), **Instruments and sound** (piano, electric piano, synth pad, volume, reverb) |
-| Library | **Library** (drafts, published, collections; filter, sort, swipe actions, MIDI file import), **Composition page** (seekable player, details, duplicate), **Sheet music** (any piece written out on a staff, lit note by note as it plays), **Export and share** (MIDI, WAV, share links), **Voice memos**, **Search**, **Comments** |
+| Library | **Library** (drafts, published, collections; filter, sort, swipe actions, MIDI file import), **Composition page** (seekable player, details, key, duplicate), **Sheet music** (any piece written out on a staff, lit note by note as it plays; tap a bar to play from there), **Export and share** (MIDI, WAV, share links), **Voice memos**, **Search**, **Comments** |
 | Practice | **Practice mode** (falling notes with an accuracy score, for your pieces and nine public-domain melodies), **Ear training** (intervals and notes, with streaks), **Chords and scales**, **Metronome and tempo** (tap tempo, time signatures, accent on beat 1) |
-| You | **Onboarding**, **Explore** (sample posts, labelled as demo content), **Profile**, **Stats and streaks**, **Settings** (themes, latency calibration, defaults, practice reminders, JSON backup) |
+| You | **Onboarding**, **Explore** (sample posts, labelled as demo content), **Profile**, **Stats and streaks**, **Settings** (Light, Dark and Midnight themes, latency calibration, defaults, practice reminders, JSON backup) |
 
 Publishing, likes, comments and profiles are stored on the device. The Explore feed is sample content that ships with the app.
 
@@ -19,7 +19,7 @@ Publishing, likes, comments and profiles are stored on the device. The Explore f
 - **Audio:** flutter_soloud (the SoLoud C++ mixer). Samples are decoded up front, the device opens in its low-latency profile, and playback is scheduled on the audio clock.
 - **Sounds:** all three instruments are synthesized. `tool/gen_samples.py` generates one MP3 per semitone from C2 to C7 for each instrument (183 files) and checks every file for pitch, level and clipping. Sharps are spelled `Cs4.mp3`, because `#` is a URI fragment and breaks asset lookups.
 - **Fonts:** Inter and DM Serif Display for text and Bravura for music notation, all bundled under the SIL Open Font License. The release build has no INTERNET permission.
-- **Sheet music:** `core/music/score.dart` turns a list of notes into bars, note values, ties, rests and accidentals; `features/score` lays those out in staff spaces and draws them with Bravura's SMuFL glyphs. Each line is also given to screen readers in words.
+- **Sheet music:** `core/music/score.dart` turns a list of notes into bars, note values, ties, rests and accidentals; `features/score` lays those out in staff spaces and draws them with Bravura's SMuFL glyphs. A piece with no key set gets the key signature that leaves the fewest notes needing a sign. Each bar is also given to screen readers in words, as a button that plays from there.
 
 ```
 lib/

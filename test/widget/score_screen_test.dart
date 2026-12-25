@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:melodia/core/data/composition_repository.dart';
@@ -82,7 +83,8 @@ void main() {
       find.bySemanticsLabel(
         RegExp(
           r'^Ode to Joy\nLudwig van Beethoven, 1824\n'
-          r'Moderato, 108 beats a minute\. Treble clef, 4 4 time, no sharps or flats\.$',
+          r'Moderato, 108 beats a minute\. Treble clef, 4 4 time, no sharps or flats\.\n'
+          r'Tap a bar to play from there\.$',
         ),
       ),
       findsOneWidget,
@@ -148,6 +150,87 @@ void main() {
     expect(find.text('Play'), findsOneWidget);
     expect(playhead(tester), -1);
 
+    await disposeTree(tester, harness);
+  });
+
+  testWidgets('tapping a bar plays from that bar', (tester) async {
+    usePhoneScreen(tester);
+    final handle = tester.ensureSemantics();
+    final clock = TestClock();
+    final harness = TestHarness(clock: clock);
+    await tester.pumpWidget(harness.wrap(const ScoreScreen(melodyId: 'ode')));
+    await settle(tester);
+    expect(find.text('Tap a bar to play from there.'), findsOneWidget);
+
+    // Every bar is a button of its own for a screen reader, with its notes
+    // as the label.
+    final third = find.bySemanticsLabel(RegExp(r'^Bar 3\. C 4, quarter note; C 4, quarter note;'));
+    expect(third, findsOneWidget);
+    final data = tester.getSemantics(third).getSemanticsData();
+    expect(data.hasAction(SemanticsAction.tap), isTrue);
+    expect(data.flagsCollection.isButton, isTrue);
+    expect(find.bySemanticsLabel(RegExp(r'^Bar \d+\. ')), findsNWidgets(8));
+
+    // Bar 3 starts 8 beats in: sixteenth 32.
+    harness.engine.log.clear();
+    await tester.tap(third);
+    await tester.pump();
+    expect(find.text('Stop'), findsOneWidget);
+    await elapse(tester, clock, const Duration(milliseconds: 100));
+    expect(playhead(tester), inInclusiveRange(32, 33));
+    // Nothing from the first two bars was scheduled: no F or G until bar 5.
+    final early = harness.engine.log.where((l) => l.startsWith('note ')).take(4).toList();
+    expect(early.first, startsWith('note 60 '), reason: 'bar 3 opens on C');
+
+    // Tapping another bar while it plays jumps there.
+    await tester.tap(find.bySemanticsLabel(RegExp(r'^Bar 7\. ')));
+    await tester.pump();
+    await elapse(tester, clock, const Duration(milliseconds: 100));
+    expect(playhead(tester), inInclusiveRange(96, 97));
+    expect(find.text('Stop'), findsOneWidget);
+
+    // From the last bar it runs to the end and stops.
+    await tester.tap(find.bySemanticsLabel(RegExp(r'^Bar 8\. ')));
+    await tester.pump();
+    await elapse(tester, clock, const Duration(seconds: 4), step: const Duration(milliseconds: 50));
+    await tester.pump();
+    expect(find.text('Play'), findsOneWidget);
+    expect(playhead(tester), -1);
+
+    // The button still starts from the top.
+    await tester.tap(find.text('Play'));
+    await tester.pump();
+    await elapse(tester, clock, const Duration(milliseconds: 100));
+    expect(playhead(tester), inInclusiveRange(0, 1));
+    await tester.tap(find.text('Stop'));
+    await tester.pump();
+
+    handle.dispose();
+    await disposeTree(tester, harness);
+  });
+
+  testWidgets('bars on two staves are one target each, as tall as the line', (tester) async {
+    usePhoneScreen(tester);
+    final handle = tester.ensureSemantics();
+    final harness = TestHarness();
+    await tester.pumpWidget(harness.wrap(const ScoreScreen(postId: 'demo-sunrise-sonata')));
+    await settle(tester);
+
+    final bars = find.bySemanticsLabel(RegExp(r'^Bar \d+\. Upper staff: '));
+    expect(bars, findsNWidgets(4));
+    for (final element in bars.evaluate()) {
+      final size = (element.renderObject! as RenderBox).size;
+      expect(size.height, greaterThanOrEqualTo(48));
+      expect(size.width, greaterThanOrEqualTo(48));
+    }
+    // Side by side, with nothing left untappable between or before them.
+    final first = tester.getRect(find.bySemanticsLabel(RegExp(r'^Bar 1\. ')));
+    final painted = tester.getRect(
+      find.byWidgetPredicate((w) => w is CustomPaint && w.painter is SystemPainter).first,
+    );
+    expect(first.left, closeTo(painted.left, 0.01));
+
+    handle.dispose();
     await disposeTree(tester, harness);
   });
 
