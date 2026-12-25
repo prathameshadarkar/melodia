@@ -8,7 +8,7 @@ import '../../core/data/activity_repositories.dart';
 import '../../core/data/composition_repository.dart';
 import '../../core/db/database.dart';
 import '../../core/models/composition.dart';
-import '../../core/music/pitch.dart';
+import '../../core/music/score.dart';
 import '../../core/music/tempo.dart';
 import '../../core/music/theory.dart';
 import '../../core/providers.dart';
@@ -19,6 +19,8 @@ import '../../core/widgets/melody_roll.dart';
 import '../../core/widgets/playback_tracker.dart';
 import '../explore/data/demo_feed.dart';
 import '../library/library_actions.dart';
+import '../theory/chord_insert.dart';
+import '../theory/key_picker.dart';
 
 /// A composition's page: a big player with the melody and a seek bar, what
 /// the piece is, and what you can do with it. Shows either one of your own
@@ -156,9 +158,7 @@ class _CompositionScreenState extends ConsumerState<CompositionScreen>
     final colors = context.colors;
     final settings = ref.watch(settingsProvider);
     final post = _post;
-    final key = c.keyRoot == null
-        ? null
-        : '${pitchClassName(c.keyRoot!)} ${ScaleType.byId(c.scale).name.toLowerCase()}';
+    final key = c.keyRoot == null ? null : keyName(c.keyRoot!, ScaleType.byId(c.scale));
     return Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -418,6 +418,14 @@ class _CompositionScreenState extends ConsumerState<CompositionScreen>
               onTap: () => _pickGenre(c),
             ),
             ListTile(
+              leading: const Icon(Icons.tag_rounded),
+              title: const Text('Key'),
+              subtitle: Text(
+                c.keyRoot == null ? 'None' : keyName(c.keyRoot!, ScaleType.byId(c.scale)),
+              ),
+              onTap: () => _pickKey(c),
+            ),
+            ListTile(
               leading: Text(c.coverEmoji, style: const TextStyle(fontSize: 22)),
               title: const Text('Cover'),
               subtitle: const Text('Choose an emoji'),
@@ -583,6 +591,23 @@ class _CompositionScreenState extends ConsumerState<CompositionScreen>
       ),
     );
     if (genre != null) await ref.read(compositionRepositoryProvider).save(c.copyWith(genre: genre));
+  }
+
+  Future<void> _pickKey(Composition c) async {
+    final choice = await pickKey(
+      context,
+      root: c.keyRoot,
+      scale: c.scale,
+      suggestion: c.notes.isEmpty ? null : fitKeySignature(c.notes),
+    );
+    if (choice == null) return;
+    await ref
+        .read(compositionRepositoryProvider)
+        .save(
+          choice.isNone
+              ? c.copyWith(clearKey: true)
+              : c.copyWith(keyRoot: choice.root, scale: choice.scale!.id),
+        );
   }
 
   Future<void> _pickCover(Composition c) async {

@@ -381,6 +381,77 @@ void main() {
     });
   });
 
+  group('a key signature for a piece with no key', () {
+    int fit(String source) => fitKeySignature(melody(source));
+
+    test('white keys need none', () {
+      expect(fit('C4:1 D4:1 E4:1 F4:1 G4:1 A4:1 B4:1'), 0);
+      expect(fitKeySignature(const []), 0);
+    });
+
+    test('the sharps or flats the tune uses become the signature', () {
+      // D major: F sharp and C sharp throughout.
+      expect(fit('D4:1 Fs4:1 A4:1 Fs4:1 | E4:1 G4:1 Cs5:1 E5:1 | D5:2'), 2);
+      // F major: B flat.
+      expect(fit('F4:1 A4:1 As4:1 C5:1 | As4:1 A4:1 F4:2'), -1);
+      // E flat major: B flat, E flat, A flat.
+      expect(fit('Ds4:1 G4:1 As4:1 Gs4:1 | G4:1 F4:1 Ds4:2'), -3);
+    });
+
+    test('a passing sharp does not change it', () {
+      // A minor with a leading G sharp now and then: still no signature.
+      expect(fit('A4:1 B4:1 C5:1 D5:1 | E5:1 D5:1 C5:1 B4:1 | A4:1 Gs4:1 A4:2'), 0);
+    });
+
+    test('among signatures that fit equally, the plainest wins, sharps before flats', () {
+      // C, D, E, G, A fit C, G and F major alike.
+      expect(fit('C4:1 D4:1 E4:1 G4:1 A4:1'), 0);
+      // The black keys alone are all in five sharps (B major), which is
+      // plainer than six, and sharps come before the five flats of D flat.
+      expect(fit('Fs4:1 Gs4:1 As4:1 Cs5:1 Ds5:1'), 5);
+      // One F sharp and one B flat: one sharp or one flat each leave a
+      // single sign. The sharp wins.
+      expect(fit('G4:1 Fs4:1 As4:1 C5:1'), 1);
+    });
+
+    test('the signature is used when there is no key, and a key overrides it', () {
+      final tune = melody('D4:1 Fs4:1 A4:1 Cs5:1');
+      final fitted =
+          spellScore(tune, beatsPerBar: 4, beatUnit: 4, fifths: fitKeySignature(tune)) as Score;
+      expect(fitted.fifths, 2);
+      // The sharps are in the signature now, not on the notes.
+      expect(
+        fitted.staves.single.bars[0].tokens.every((t) => t.notes.single.accidental == null),
+        isTrue,
+      );
+      expect(shape(checkAndReadBack(fitted)), shape(tune));
+
+      final plain = spellScore(tune, beatsPerBar: 4, beatUnit: 4) as Score;
+      expect(plain.fifths, 0);
+      expect(plain.staves.single.bars[0].tokens[1].notes.single.accidental, Accidental.sharp);
+
+      // The piece's own key wins over a fitted signature.
+      final keyed =
+          spellScore(tune, beatsPerBar: 4, beatUnit: 4, keyRoot: 0, scale: 'major', fifths: 2)
+              as Score;
+      expect(keyed.fifths, 0);
+    });
+
+    test('every built-in piece gets a signature it reads back exactly with', () {
+      for (final m in kBuiltInMelodies) {
+        final fifths = fitKeySignature(m.notes);
+        final score =
+            spellScore(m.notes, beatsPerBar: m.beatsPerBar, beatUnit: 4, fifths: fifths) as Score;
+        expect(score.fifths, fifths, reason: m.title);
+        expect(shape(checkAndReadBack(score)), shape(m.notes), reason: m.title);
+      }
+      final reel = demoFeed(
+        DateTime(2026, 12, 24),
+      ).firstWhere((p) => p.composition.title == 'Riverside Reel').composition;
+      expect(fitKeySignature(reel.notes), 2, reason: 'a reel in D');
+    });
+  });
+
   group('pitch spelling', () {
     test('key signatures', () {
       expect(keySignatureFifths(null, null), 0);

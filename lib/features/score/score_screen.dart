@@ -30,6 +30,7 @@ class ScoreSource {
     this.keyRoot,
     this.scale,
     this.instrument,
+    this.own = false,
   });
 
   final String id;
@@ -42,6 +43,11 @@ class ScoreSource {
   final int? keyRoot;
   final String? scale;
   final Instrument? instrument;
+
+  /// One of the user's own pieces, whose key they can set.
+  final bool own;
+
+  bool get hasKey => keyRoot != null && scale != null;
 }
 
 /// A piece written out as sheet music: read-only, with playback that lights
@@ -144,6 +150,7 @@ class _ScoreScreenState extends ConsumerState<ScoreScreen> with SingleTickerProv
           keyRoot: c.keyRoot,
           scale: c.scale,
           instrument: c.instrument,
+          own: true,
         );
       }
     }
@@ -159,6 +166,8 @@ class _ScoreScreenState extends ConsumerState<ScoreScreen> with SingleTickerProv
               beatUnit: source.beatUnit,
               keyRoot: source.keyRoot,
               scale: source.scale,
+              // With no key set, the signature that needs the fewest signs.
+              fifths: source.hasKey ? null : fitKeySignature(source.notes),
             );
     });
   }
@@ -327,6 +336,9 @@ class _ScoreScreenState extends ConsumerState<ScoreScreen> with SingleTickerProv
     final remarks = [
       if (score.rounded) 'Timing is rounded to the nearest sixteenth note.',
       if (score.shortened) 'Notes that run into the next one are written shorter.',
+      if (source.own && !source.hasKey && score.fifths != 0)
+        'This piece has no key set, so the key signature is the one that fits its notes. '
+            'Set the key on the piece\'s page.',
     ];
     return Padding(
       padding: const EdgeInsets.only(top: 4, bottom: 18),

@@ -146,6 +146,33 @@ int keySignatureFifths(int? keyRoot, String? scale) {
   return fifthsOfMajor[(keyRoot + offset) % 12];
 }
 
+/// The key signature that fits [notes] best, for a piece with no key set:
+/// the one that leaves the fewest notes needing a sign. Among equals, the
+/// one with fewer sharps or flats wins, and sharps win over flats. It names
+/// no key: A minor and C major get the same answer.
+int fitKeySignature(Iterable<Note> notes) {
+  final counts = List.filled(12, 0);
+  for (final n in notes) {
+    counts[n.pitch % 12]++;
+  }
+  var best = 0, bestMisses = -1;
+  for (final fifths in const [0, 1, -1, 2, -2, 3, -3, 4, -4, 5, -5, 6, -6]) {
+    final key = keySignatureAlterations(fifths);
+    final inKey = <int>{
+      for (var letter = 0; letter < 7; letter++) (_letterPitchClass[letter] + key[letter]) % 12,
+    };
+    var misses = 0;
+    for (var pc = 0; pc < 12; pc++) {
+      if (!inKey.contains(pc)) misses += counts[pc];
+    }
+    if (bestMisses < 0 || misses < bestMisses) {
+      best = fifths;
+      bestMisses = misses;
+    }
+  }
+  return best;
+}
+
 const List<int> _letterPitchClass = [0, 2, 4, 5, 7, 9, 11]; // C D E F G A B
 const List<int> _sharpOrder = [3, 0, 4, 1, 5, 2, 6]; // F C G D A E B
 const List<int> _flatOrder = [6, 2, 5, 1, 4, 0, 3]; // B E A D G C F
@@ -202,19 +229,26 @@ List<int> keySignatureAlterations(int fifths) {
 /// A single line of notes gets one staff in whichever clef suits it. Music
 /// in two parts gets a treble and a bass staff, split at middle C. Anything
 /// that still has notes overlapping on one staff is [Unscorable].
+///
+/// The key signature comes from [keyRoot] and [scale]. When the piece has no
+/// key, pass [fifths] (see [fitKeySignature]) to choose one anyway; without
+/// either there is no key signature and every black key gets a sign.
 ScoreResult spellScore(
   List<Note> notes, {
   required int beatsPerBar,
   required int beatUnit,
   int? keyRoot,
   String? scale,
+  int? fifths,
 }) {
   if (notes.isEmpty) return const Unscorable('There are no notes to write out yet.');
   if (beatsPerBar < 1 || !const [1, 2, 4, 8, 16].contains(beatUnit)) {
     return const Unscorable('This time signature cannot be written out.');
   }
   final barLength = beatsPerBar * 16 ~/ beatUnit;
-  final fifths = keySignatureFifths(keyRoot, scale);
+  final signature = keyRoot != null && scale != null
+      ? keySignatureFifths(keyRoot, scale)
+      : (fifths ?? 0).clamp(-7, 7);
   final meter = _Meter(barLength: barLength, beatsPerBar: beatsPerBar, beatUnit: beatUnit);
 
   var rounded = false;
@@ -240,7 +274,7 @@ ScoreResult spellScore(
   // both still reads better on one staff than hopping between two, so up
   // to three ledger lines are allowed (down to E3 in treble, up to A4 in
   // bass), in whichever clef needs fewer of them.
-  final single = whole == null ? null : _singleStaffClef(all, fifths, lowest, highest);
+  final single = whole == null ? null : _singleStaffClef(all, signature, lowest, highest);
   if (whole != null && single != null) {
     parts = [(single, whole)];
   } else {
@@ -284,12 +318,12 @@ ScoreResult spellScore(
   return Score(
     staves: [
       for (final (clef, voice) in parts)
-        ScoreStaff(clef: clef, bars: _bars(voice, barCount, meter, fifths)),
+        ScoreStaff(clef: clef, bars: _bars(voice, barCount, meter, signature)),
     ],
     beatsPerBar: beatsPerBar,
     beatUnit: beatUnit,
     barLength: barLength,
-    fifths: fifths,
+    fifths: signature,
     rounded: rounded,
     shortened: parts.any((p) => p.$2.shortened),
   );
