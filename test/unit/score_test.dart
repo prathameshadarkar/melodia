@@ -445,10 +445,22 @@ void main() {
         expect(score.fifths, fifths, reason: m.title);
         expect(shape(checkAndReadBack(score)), shape(m.notes), reason: m.title);
       }
-      final reel = demoFeed(
-        DateTime(2026, 12, 24),
-      ).firstWhere((p) => p.composition.title == 'Riverside Reel').composition;
-      expect(fitKeySignature(reel.notes), 2, reason: 'a reel in D');
+      final fitted = <String, int>{};
+      for (final post in demoFeed(DateTime(2026, 12, 24))) {
+        final c = post.composition;
+        final fifths = fitKeySignature(c.notes);
+        fitted[c.title] = fifths;
+        final score =
+            spellScore(c.notes, beatsPerBar: c.beatsPerBar, beatUnit: c.beatUnit, fifths: fifths)
+                as Score;
+        expect(score.fifths, fifths, reason: c.title);
+        expect(shape(checkAndReadBack(score)), shape(c.notes), reason: c.title);
+      }
+      expect(fitted['Riverside Reel'], 2, reason: 'a reel in D');
+      expect(fitted['Slow Rain Blues'], 1, reason: 'E blues: one sharp fits best');
+      expect(fitted['Sunrise Sonata'], 0);
+      final minuet = kBuiltInMelodies.firstWhere((m) => m.title == 'Minuet in G');
+      expect(fitKeySignature(minuet.notes), 1);
     });
   });
 

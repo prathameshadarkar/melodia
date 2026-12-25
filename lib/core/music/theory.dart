@@ -81,7 +81,11 @@ class Chord {
   final int? degree;
 
   /// "C", "Dm", "Bdim", "G7".
-  String get symbol => '${pitchClassName(root)}${type.symbol}';
+  String get symbol => symbolIn();
+
+  /// The symbol with the root spelled for a flat key when [flats] is set:
+  /// "Eb" rather than "D#".
+  String symbolIn({bool flats = false}) => '${pitchClassName(root, flats: flats)}${type.symbol}';
 
   /// "I", "ii", "vii°": upper case for major and augmented chords.
   String? get roman {

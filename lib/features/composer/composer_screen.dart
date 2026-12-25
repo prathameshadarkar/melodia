@@ -6,7 +6,6 @@ import 'package:go_router/go_router.dart';
 
 import '../../core/models/composition.dart';
 import '../../core/music/instrument.dart';
-import '../../core/music/pitch.dart';
 import '../../core/music/quantize.dart';
 import '../../core/music/tempo.dart';
 import '../../core/music/theory.dart';
@@ -19,6 +18,7 @@ import '../../core/widgets/piano_keyboard.dart';
 import '../../core/widgets/sound_loading.dart';
 import '../../core/widgets/playback_tracker.dart';
 import '../instruments/instruments_screen.dart';
+import '../theory/chord_insert.dart';
 import 'composer_controller.dart';
 
 /// The composer studio: a multi-octave piano, record and play with undo and
@@ -401,7 +401,7 @@ class _ComposerScreenState extends ConsumerState<ComposerScreen>
     final colors = context.colors;
     final key = c.keyRoot == null
         ? 'Chords and scales'
-        : '${pitchClassName(c.keyRoot!)} ${ScaleType.byId(c.scale).name.toLowerCase()}';
+        : keyName(c.keyRoot!, ScaleType.byId(c.scale));
     final chips = [
       // Tempo as a score marks it: the Italian term, then the number.
       Semantics(

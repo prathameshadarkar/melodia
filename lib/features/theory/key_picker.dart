@@ -102,8 +102,7 @@ class _KeySheetState extends State<_KeySheet> {
                                 color: c.primaryText,
                               ),
                               label: Text(keyName(root, scale)),
-                              tooltip:
-                                  'Choose ${pitchClassSpoken(root)} ${scale.name.toLowerCase()}',
+                              tooltip: 'Choose ${keySpoken(root, scale)}',
                               onPressed: () => setState(() {
                                 _root = root;
                                 _scale = scale;
@@ -121,13 +120,15 @@ class _KeySheetState extends State<_KeySheet> {
                       children: [
                         for (var root = 0; root < 12; root++)
                           Semantics(
-                            label: pitchClassSpoken(root),
+                            label: pitchClassSpoken(root, flats: keyUsesFlats(root, _scale)),
                             excludeSemantics: true,
                             selected: root == _root,
                             button: true,
                             onTap: () => setState(() => _root = root),
                             child: ChoiceChip(
-                              label: Text(pitchClassName(root)),
+                              // Spelled as this root's key is written: Eb for a major
+                              // scale, D# for a natural minor one.
+                              label: Text(pitchClassName(root, flats: keyUsesFlats(root, _scale))),
                               selected: root == _root,
                               showCheckmark: false,
                               onSelected: (_) => setState(() => _root = root),

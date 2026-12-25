@@ -194,6 +194,18 @@ void main() {
     expect(keyboard.scaleRoot, 9);
     await reveal(tester, find.text('Am7'));
 
+    // A flat key names its notes and chords with flats.
+    await pickScale(tester, 'Major');
+    await pickKey(tester, 'Eb');
+    expect(find.text('Eb major'), findsOneWidget);
+    expect(find.bySemanticsLabel('Notes: E flat, F, G, A flat, B flat, C, D'), findsOneWidget);
+    for (final symbol in ['Ebmaj7', 'Fm7', 'Abmaj7', 'Bb7']) {
+      await reveal(tester, find.text(symbol));
+    }
+    expect(find.text('D#maj7'), findsNothing);
+    await pickKey(tester, 'A');
+    await pickScale(tester, 'Natural minor');
+
     // Five notes: no chord on every degree, and the screen says so.
     await pickScale(tester, 'Minor pentatonic');
     expect(find.text('A minor pentatonic'), findsOneWidget);

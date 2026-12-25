@@ -122,6 +122,10 @@ class _TheoryScreenState extends ConsumerState<TheoryScreen> with SingleTickerPr
     _seeded = true;
   }
 
+  /// Whether this key is written with flats, so its notes and chords are
+  /// named Eb and Bb rather than D# and A#.
+  bool get _flats => keyUsesFlats(_root, _scale);
+
   void _setKey({int? root, ScaleType? scale}) {
     final nextRoot = root ?? _root, nextScale = scale ?? _scale;
     if (nextRoot == _root && nextScale == _scale) return;
@@ -213,15 +217,15 @@ class _TheoryScreenState extends ConsumerState<TheoryScreen> with SingleTickerPr
       }
       _say(
         messenger,
-        'Added ${chord.symbol} to ${before.title}',
-        undone: 'Removed ${chord.symbol} from ${before.title}',
+        'Added ${chord.symbolIn(flats: _flats)} to ${before.title}',
+        undone: 'Removed ${chord.symbolIn(flats: _flats)} from ${before.title}',
         undo: () => _inTurn(() async {
           final latest = await _repository.get(id);
           if (latest != null) await _repository.save(latest.copyWith(notes: before.notes));
         }),
       );
     } catch (_) {
-      _say(messenger, 'Could not add ${chord.symbol}.');
+      _say(messenger, 'Could not add ${chord.symbolIn(flats: _flats)}.');
     }
   }
 
@@ -243,7 +247,7 @@ class _TheoryScreenState extends ConsumerState<TheoryScreen> with SingleTickerPr
       });
       _say(
         messenger,
-        'Started ${created.title} with ${chord.symbol}',
+        'Started ${created.title} with ${chord.symbolIn(flats: _flats)}',
         undone: 'Deleted ${created.title}',
         undo: () => _inTurn(() => _repository.delete(created.id)),
       );
@@ -257,7 +261,7 @@ class _TheoryScreenState extends ConsumerState<TheoryScreen> with SingleTickerPr
     final messenger = ScaffoldMessenger.of(context);
     final target = await showModalBottomSheet<_InsertTarget>(
       context: context,
-      builder: (context) => _CompositionPicker(chord: chord),
+      builder: (context) => _CompositionPicker(chord: chord, flats: _flats),
     );
     if (target == null || !mounted) return;
     final id = target.compositionId;
@@ -358,7 +362,8 @@ class _TheoryScreenState extends ConsumerState<TheoryScreen> with SingleTickerPr
     final keyWidth = ref.watch(settingsProvider.select((s) => s.keyWidth));
     final short = MediaQuery.sizeOf(context).height < 520;
     final chords = diatonicChords(_root, _scale, sevenths: _sevenths);
-    final noteNames = [for (final i in _scale.intervals) pitchClassName(_root + i)];
+    final flats = _flats;
+    final noteNames = [for (final i in _scale.intervals) pitchClassName(_root + i, flats: flats)];
     final messenger = ScaffoldMessenger.of(context);
 
     const inset = EdgeInsets.symmetric(horizontal: 20);
@@ -386,7 +391,11 @@ class _TheoryScreenState extends ConsumerState<TheoryScreen> with SingleTickerPr
                     for (var root = 0; root < 12; root++)
                       DropdownMenuItem(
                         value: root,
-                        child: Text(pitchClassName(root), semanticsLabel: pitchClassSpoken(root)),
+                        // Each root spelled as its own key is written.
+                        child: Text(
+                          pitchClassName(root, flats: keyUsesFlats(root, _scale)),
+                          semanticsLabel: pitchClassSpoken(root, flats: keyUsesFlats(root, _scale)),
+                        ),
                       ),
                   ],
                   onChanged: (root) {
@@ -437,7 +446,7 @@ class _TheoryScreenState extends ConsumerState<TheoryScreen> with SingleTickerPr
                     Semantics(
                       container: true,
                       label:
-                          'Notes: ${[for (final i in _scale.intervals) pitchClassSpoken(_root + i)].join(', ')}',
+                          'Notes: ${[for (final i in _scale.intervals) pitchClassSpoken(_root + i, flats: flats)].join(', ')}',
                       excludeSemantics: true,
                       child: Wrap(
                         spacing: 16,
@@ -517,11 +526,12 @@ class _TheoryScreenState extends ConsumerState<TheoryScreen> with SingleTickerPr
           for (final chord in chords)
             _ChordRow(
               chord: chord,
+              flats: flats,
               onPlay: () => _playChord(chord),
               insertLabel: composition == null ? 'Insert into…' : 'Insert',
               insertSemantics: composition == null
-                  ? 'Insert ${chordSpoken(chord)} into a composition'
-                  : 'Insert ${chordSpoken(chord)} into ${composition.title}',
+                  ? 'Insert ${chordSpoken(chord, flats: flats)} into a composition'
+                  : 'Insert ${chordSpoken(chord, flats: flats)} into ${composition.title}',
               onInsert: composition == null
                   ? () => _insertInto(chord)
                   : () => _insert(chord, composition.id, messenger),
@@ -594,6 +604,7 @@ class _SavedToLine extends StatelessWidget {
 class _ChordRow extends StatelessWidget {
   const _ChordRow({
     required this.chord,
+    required this.flats,
     required this.onPlay,
     required this.insertLabel,
     required this.insertSemantics,
@@ -601,6 +612,9 @@ class _ChordRow extends StatelessWidget {
   });
 
   final Chord chord;
+
+  /// Name the notes with flats, as the key is written.
+  final bool flats;
   final VoidCallback onPlay;
   final String insertLabel;
   final String insertSemantics;
@@ -615,9 +629,9 @@ class _ChordRow extends StatelessWidget {
       onTap: onPlay,
       padding: const EdgeInsets.fromLTRB(20, 8, 8, 8),
       semanticLabel:
-          '${chordSpoken(chord)}'
+          '${chordSpoken(chord, flats: flats)}'
           '${degree == null ? '' : ', chord ${degree + 1} of the key'}, '
-          'notes ${[for (final p in pitches) pitchClassSpoken(p)].join(', ')}. Play',
+          'notes ${[for (final p in pitches) pitchClassSpoken(p, flats: flats)].join(', ')}. Play',
       child: Row(
         children: [
           ExcludeSemantics(
@@ -635,14 +649,14 @@ class _ChordRow extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(chord.symbol, style: context.text.titleMedium),
+                  Text(chord.symbolIn(flats: flats), style: context.text.titleMedium),
                   const SizedBox(height: 2),
                   Wrap(
                     spacing: 12,
                     children: [
                       Text(chord.type.name, style: context.text.bodySmall),
                       Text(
-                        [for (final p in pitches) pitchClassName(p)].join('  '),
+                        [for (final p in pitches) pitchClassName(p, flats: flats)].join('  '),
                         style: context.text.labelMedium,
                       ),
                     ],
@@ -673,9 +687,10 @@ class _InsertTarget {
 
 /// The sheet behind "Insert into…": a new composition, or one of yours.
 class _CompositionPicker extends ConsumerWidget {
-  const _CompositionPicker({required this.chord});
+  const _CompositionPicker({required this.chord, required this.flats});
 
   final Chord chord;
+  final bool flats;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -692,9 +707,9 @@ class _CompositionPicker extends ConsumerWidget {
             child: Semantics(
               header: true,
               child: Text(
-                'Insert ${chord.symbol} into',
+                'Insert ${chord.symbolIn(flats: flats)} into',
                 style: context.text.titleLarge,
-                semanticsLabel: 'Insert ${chordSpoken(chord)} into',
+                semanticsLabel: 'Insert ${chordSpoken(chord, flats: flats)} into',
               ),
             ),
           ),

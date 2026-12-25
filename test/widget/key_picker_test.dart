@@ -126,6 +126,52 @@ void main() {
     await disposeTree(tester, harness);
   });
 
+  testWidgets('roots are spelled the way their key is written', (tester) async {
+    usePhoneScreen(tester);
+    final handle = tester.ensureSemantics();
+    final harness = TestHarness();
+    final repo = CompositionRepository(harness.db);
+    final c = await repo.create(title: 'Flat out', notes: melody('Ds4:1 G4:1 As4:1 Gs4:1'));
+    await tester.pumpWidget(
+      routedApp(harness, initialLocation: '/composition/${c.id}', routes: routes()),
+    );
+    await settle(tester);
+
+    await openKeySheet(tester);
+    // Three flats fit: E flat major or C minor.
+    expect(find.widgetWithText(ActionChip, 'Eb major'), findsOneWidget);
+    expect(find.widgetWithText(ActionChip, 'C natural minor'), findsOneWidget);
+    expect(find.text('Use Eb major'), findsOneWidget);
+    // With a major scale the black-key roots are the flat keys, except F sharp.
+    for (final name in ['Db', 'Eb', 'F#', 'Ab', 'Bb']) {
+      expect(find.widgetWithText(ChoiceChip, name), findsOneWidget, reason: name);
+    }
+    expect(find.bySemanticsLabel('E flat'), findsOneWidget);
+
+    // Natural minor: C sharp, D sharp, F sharp and G sharp minor, but B flat minor.
+    await tester.ensureVisible(find.widgetWithText(ChoiceChip, 'Natural minor'));
+    await tester.pump();
+    await tester.tap(find.widgetWithText(ChoiceChip, 'Natural minor'));
+    await tester.pump();
+    for (final name in ['C#', 'D#', 'F#', 'G#', 'Bb']) {
+      expect(find.widgetWithText(ChoiceChip, name), findsOneWidget, reason: name);
+    }
+    expect(find.text('Use D# natural minor'), findsOneWidget);
+
+    await tester.ensureVisible(find.widgetWithText(ChoiceChip, 'Major'));
+    await tester.pump();
+    await tester.tap(find.widgetWithText(ChoiceChip, 'Major'));
+    await tester.pump();
+    await tester.tap(find.text('Use Eb major'));
+    await settle(tester);
+    expect((await repo.get(c.id))!.keyRoot, 3);
+    expect(find.text('Eb major'), findsWidgets, reason: 'the row and the heading');
+
+    handle.dispose();
+    await tester.pump(const Duration(seconds: 5));
+    await disposeTree(tester, harness);
+  });
+
   testWidgets('a piece with no notes has no keys to suggest', (tester) async {
     usePhoneScreen(tester);
     final harness = TestHarness();
@@ -169,7 +215,8 @@ void main() {
     await tester.tap(find.text('Open'));
     await settle(tester);
     expect(tester.takeException(), isNull);
-    expect(find.widgetWithText(ActionChip, 'D# major'), findsOneWidget);
+    // Three flats: named with a flat, not as D sharp.
+    expect(find.widgetWithText(ActionChip, 'Eb major'), findsOneWidget);
     expect(find.widgetWithText(ActionChip, 'C natural minor'), findsOneWidget);
     // The buttons are below the fold, and reachable.
     await tester.ensureVisible(find.text('No key'));

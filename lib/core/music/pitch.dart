@@ -22,8 +22,15 @@ int octaveOf(int pitch) => pitch ~/ 12 - 1;
 /// "C#4"
 String pitchName(int pitch) => '${kNoteNames[pitch % 12]}${octaveOf(pitch)}';
 
-/// "C#" (no octave)
-String pitchClassName(int pitchClass) => kNoteNames[pitchClass % 12];
+/// The black keys by their flat names, for keys written with flats. Plain
+/// letters: the text fonts have no flat sign.
+const List<String> kFlatNoteNames = [
+  'C', 'Db', 'D', 'Eb', 'E', 'F', 'Gb', 'G', 'Ab', 'A', 'Bb', 'B', //
+];
+
+/// "C#" (no octave), or "Db" with [flats].
+String pitchClassName(int pitchClass, {bool flats = false}) =>
+    (flats ? kFlatNoteNames : kNoteNames)[pitchClass % 12];
 
 /// "C sharp 4", for screen readers.
 String pitchSpoken(int pitch) {
